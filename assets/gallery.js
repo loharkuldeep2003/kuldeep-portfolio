@@ -11,8 +11,14 @@
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#101c1d"/><path d="M60 60h1080v680H60z" fill="none" stroke="#C9FF20" stroke-opacity=".32"/><text x="600" y="430" text-anchor="middle" font-family="Arial,sans-serif" font-size="64" font-weight="700" fill="#F4F7F3">KM · MEDIA UNAVAILABLE</text></svg>'
   );
   function carousel(project) {
-    const items = [{ url: project.cover, alt: project.coverAlt || project.title }, ...(project.gallery || [])]
-      .filter((item, index, list) => item.url && list.findIndex(other => other.url === item.url) === index);
+    const rawGallery = Array.isArray(project.gallery) ? project.gallery : [];
+    const normalizedGallery = rawGallery.map((item, idx) => {
+      if (typeof item === 'string') return { url: item, alt: `${project.title} — image ${idx + 2}` };
+      return item;
+    });
+    const coverItem = project.cover ? { url: project.cover, alt: project.coverAlt || project.title } : null;
+    const rawItems = coverItem ? [coverItem, ...normalizedGallery] : normalizedGallery;
+    const items = rawItems.filter((item, index, list) => item && item.url && list.findIndex(other => other.url === item.url) === index);
     const host = make('section', 'art-carousel');
     host.setAttribute('aria-label', project.title + ' media');
     const stage = make('figure', 'art-stage');
@@ -38,7 +44,7 @@
       }
       current = (current + delta + items.length) % items.length;
       const item = items[current];
-      const src = item.url.startsWith('/') ? item.url.slice(1) : item.url;
+      const src = item.url;
       const playback = item.playback || {};
       const ratio = { '16:9': '16 / 9', '4:3': '4 / 3', '1:1': '1 / 1', '9:16': '9 / 16' }[playback.aspectRatio];
       stage.style.aspectRatio = ratio || '';
@@ -170,12 +176,12 @@
       title.textContent = project.title;
       const details = make('div', 'art-description');
       details.append(make('p', '', project.shortDescription));
-      const full = make('a', 'btn btn-primary', 'View full case study ↗'); full.href = link.href;
+      const full = make('a', 'btn btn-primary', 'View full case study ↗'); full.href = '/project/' + encodeURIComponent(slug);
       details.append(full);
       dialog.append(carousel(project), details);
     } catch {
       title.textContent = 'Preview unavailable';
-      const full = make('a', 'btn btn-primary', 'Open case study ↗'); full.href = link.href;
+      const full = make('a', 'btn btn-primary', 'Open case study ↗'); full.href = '/project/' + encodeURIComponent(slug);
       dialog.append(full);
     }
   });

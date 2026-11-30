@@ -40,7 +40,7 @@
 
   function mediaElement(src, alt) {
     if (!src) return image(src, alt);
-    const clean = src.startsWith('/') ? src.slice(1) : src;
+    const clean = src;
     if (/\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(clean)) {
       return el('video', {
         src: clean,
@@ -55,7 +55,7 @@
   }
 
   function image(src, alt) {
-    const clean = src && src.startsWith('/') ? src.slice(1) : src;
+    const clean = src;
     const img = el('img', { src: clean || FALLBACK_IMAGE, alt: alt || '', loading: 'lazy', decoding: 'async' });
     img.addEventListener('error', () => { img.src = FALLBACK_IMAGE; }, { once: true });
     return img;
@@ -226,7 +226,7 @@
   }
 
   function projectCard(project) {
-    return el('a', { class: 'project', href: 'project.html?slug=' + project.slug,
+    return el('a', { class: 'project', href: '/project/' + encodeURIComponent(project.slug),
       'data-project-slug': project.slug, 'aria-label': 'Open ' + project.title + ' project', 'data-reveal': ''
     }, el('div', { class: 'project-media' }, mediaElement(project.cover, project.coverAlt || project.title)));
   }

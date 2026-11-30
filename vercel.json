@@ -5,7 +5,20 @@
     { "source": "/services", "destination": "/services.html" },
     { "source": "/contact", "destination": "/contact.html" },
     { "source": "/reviews", "destination": "/reviews.html" },
+    { "source": "/project", "destination": "/project.html" },
+    { "source": "/service", "destination": "/service.html" },
     { "source": "/services/:slug", "destination": "/service.html" },
     { "source": "/project/:slug", "destination": "/project.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.public.blob.vercel-storage.com https://tsgaulbcdsdlzrkzxowm.supabase.co https://*.supabase.co; media-src 'self' blob: data: https://firebasestorage.googleapis.com https://*.public.blob.vercel-storage.com https://tsgaulbcdsdlzrkzxowm.supabase.co https://*.supabase.co; connect-src 'self' https://storage.googleapis.com https://*.storage.googleapis.com https://*.blob.vercel-storage.com https://blob.vercel-storage.com https://tsgaulbcdsdlzrkzxowm.supabase.co https://*.supabase.co; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
+        }
+      ]
+    }
   ]
 }

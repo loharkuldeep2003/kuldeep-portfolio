@@ -54,9 +54,9 @@ const SECURITY_HEADERS = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: https://firebasestorage.googleapis.com https://*.public.blob.vercel-storage.com",
-    "media-src 'self' blob: https://firebasestorage.googleapis.com https://*.public.blob.vercel-storage.com",
-    "connect-src 'self' https://storage.googleapis.com https://*.storage.googleapis.com https://*.blob.vercel-storage.com https://blob.vercel-storage.com",
+    "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.public.blob.vercel-storage.com https://tsgaulbcdsdlzrkzxowm.supabase.co https://*.supabase.co",
+    "media-src 'self' blob: data: https://firebasestorage.googleapis.com https://*.public.blob.vercel-storage.com https://tsgaulbcdsdlzrkzxowm.supabase.co https://*.supabase.co",
+    "connect-src 'self' https://storage.googleapis.com https://*.storage.googleapis.com https://*.blob.vercel-storage.com https://blob.vercel-storage.com https://tsgaulbcdsdlzrkzxowm.supabase.co https://*.supabase.co",
     "form-action 'self'",
     "base-uri 'self'",
     "frame-ancestors 'none'",
@@ -144,7 +144,7 @@ async function handleRequest(req, res) {
 
     // Case-study routes
     const projectMatch = /^\/project\/([a-z0-9-]+)$/.exec(pathname);
-    if (projectMatch) {
+    if (projectMatch || pathname === '/project' || pathname === '/project.html') {
       return sendFile(res, path.join(ROOT, 'project.html'));
     }
 
@@ -159,7 +159,7 @@ async function handleRequest(req, res) {
 
     // Service routes
     const serviceMatch = /^\/services\/([a-z0-9-]+)$/.exec(pathname);
-    if (serviceMatch) {
+    if (serviceMatch || pathname === '/service' || pathname === '/service.html') {
       return sendFile(res, path.join(ROOT, 'service.html'));
     }
 

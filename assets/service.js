@@ -34,7 +34,7 @@
 
   function renderMedia(src, alt, className = '') {
     if (!src) return img(src, alt, className);
-    const cleanSrc = src.startsWith('/') ? src.slice(1) : src;
+    const cleanSrc = src;
     if (isVideoSource(cleanSrc)) {
       const video = el('video', {
         src: cleanSrc,
@@ -52,7 +52,7 @@
   }
 
   function img(src, alt, className = '') {
-    const cleanSrc = src && src.startsWith('/') ? src.slice(1) : src;
+    const cleanSrc = src;
     const image = el('img', { src: cleanSrc || FALLBACK_IMAGE, alt: alt || '', class: className, loading: 'lazy', decoding: 'async' });
     image.addEventListener('error', () => { image.src = FALLBACK_IMAGE; }, { once: true });
     return image;
