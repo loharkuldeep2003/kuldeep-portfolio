@@ -138,8 +138,13 @@ async function handleRequest(req, res) {
       return sendFile(res, path.join(ROOT, 'project.html'));
     }
 
-    if (pathname === '/services' || pathname === '/contact' || pathname === '/reviews') {
-      return sendFile(res, path.join(ROOT, pathname.slice(1) + '.html'));
+    if (
+      pathname === '/services' || pathname === '/services.html' ||
+      pathname === '/contact' || pathname === '/contact.html' ||
+      pathname === '/reviews' || pathname === '/reviews.html'
+    ) {
+      const page = pathname.replace(/^\//, '').replace(/\.html$/, '');
+      return sendFile(res, path.join(ROOT, page + '.html'));
     }
 
     // Service routes
