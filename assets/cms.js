@@ -226,9 +226,15 @@
   }
 
   function projectCard(project) {
-    return el('a', { class: 'project', href: '/project/' + encodeURIComponent(project.slug),
-      'data-project-slug': project.slug, 'aria-label': 'Open ' + project.title + ' project', 'data-reveal': ''
-    }, el('div', { class: 'project-media' }, mediaElement(project.cover, project.coverAlt || project.title)));
+    const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
+    const href = isClean ? `/project/${encodeURIComponent(project.slug)}` : `project.html?slug=${encodeURIComponent(project.slug)}`;
+    return el('a', {
+      class: 'project',
+      href: href,
+      'data-project-slug': project.slug,
+      'aria-label': 'Open ' + project.title + ' project',
+      'data-reveal': ''
+    }, el('div', { class: 'project-shell' }, el('div', { class: 'project-media' }, mediaElement(project.cover, project.coverAlt || project.title))));
   }
 
   function renderProjects(projects) {

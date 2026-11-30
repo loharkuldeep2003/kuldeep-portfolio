@@ -390,12 +390,79 @@
       );
     }
 
+    // All projects & more projects shelf
+    const allProjects = (window.PORTFOLIO_DATA && Array.isArray(window.PORTFOLIO_DATA.projects))
+      ? window.PORTFOLIO_DATA.projects
+      : (data.allProjects || []);
+
+    const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
+    const projectUrl = (slug) => isClean ? `/project/${encodeURIComponent(slug)}` : `project.html?slug=${encodeURIComponent(slug)}`;
+
+    // Prev / Next project navigation
+    let navBlock = null;
+    const currentIndex = allProjects.findIndex((p) => p.slug === project.slug);
+    if (currentIndex !== -1 && allProjects.length > 1) {
+      const prevProject = allProjects[(currentIndex - 1 + allProjects.length) % allProjects.length];
+      const nextProject = allProjects[(currentIndex + 1) % allProjects.length];
+
+      navBlock = el('nav', { class: 'case-prev-next-nav', 'aria-label': 'Project navigation' },
+        el('a', { class: 'case-nav-btn case-nav-prev', href: projectUrl(prevProject.slug) },
+          el('span', { class: 'case-nav-label mono', text: '← Previous project' }),
+          el('strong', { class: 'case-nav-title', text: prevProject.title })
+        ),
+        el('a', { class: 'case-nav-btn case-nav-next', href: projectUrl(nextProject.slug) },
+          el('span', { class: 'case-nav-label mono', text: 'Next project →' }),
+          el('strong', { class: 'case-nav-title', text: nextProject.title })
+        )
+      );
+    }
+
+    // More selected work grid (all other projects)
+    let moreSection = null;
+    const otherProjects = allProjects.filter((p) => p.slug !== project.slug);
+    if (otherProjects.length > 0) {
+      const moreGrid = el('div', { class: 'case-more-grid' });
+      otherProjects.forEach((other) => {
+        const card = el('a', {
+          class: 'case-more-card',
+          href: projectUrl(other.slug),
+          'aria-label': `View ${other.title}`
+        },
+          el('div', { class: 'case-more-media' },
+            el('img', {
+              src: other.cover,
+              alt: other.title,
+              loading: 'lazy',
+              decoding: 'async'
+            })
+          ),
+          el('div', { class: 'case-more-info' },
+            el('span', { class: 'case-more-cat mono', text: other.category || 'Selected work' }),
+            el('h3', { class: 'case-more-title', text: other.title }),
+            el('span', { class: 'case-more-link', text: 'View case study ↗' })
+          )
+        );
+        moreGrid.append(card);
+      });
+
+      moreSection = el('section', { class: 'case-more-block' },
+        el('header', { class: 'case-more-head' },
+          el('p', { class: 'section-label mono', text: 'EXPLORE ALL WORK · SELECTED PROJECTS' }),
+          el('h2', { text: 'More selected projects' }),
+          el('p', { class: 'case-more-sub', text: 'Explore more brand systems, advertising campaigns, and visual direction by Kuldeep Malviya.' })
+        ),
+        moreGrid
+      );
+    }
+
     const reviewHost = el('div');
     root.append(
       hero,
       showcase,
       storySection,
       gallerySection,
+      navBlock,
+      moreSection,
       reviewHost
     );
     renderReviews(reviewHost, data);
