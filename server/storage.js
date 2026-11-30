@@ -8,8 +8,8 @@ const IMAGE_TYPES = new Map([
 const VIDEO_TYPES = new Map([
   ['video/mp4', 'mp4'], ['video/webm', 'webm'], ['video/quicktime', 'mov']
 ]);
-const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 100 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_BLOB_STORE_BYTES = 900 * 1024 * 1024;
 const UPLOAD_TTL_MS = 5 * 60 * 1000;
 const STORAGE_PREFIX = 'portfolio-media-v2/';
@@ -71,7 +71,7 @@ function validateUpload({ mimeType, size }) {
   }
   const maxBytes = IMAGE_TYPES.has(mime) ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
   if (byteLength > maxBytes) {
-    throw httpError(413, IMAGE_TYPES.has(mime) ? 'Images must be 50 MB or smaller.' : 'Videos must be 150 MB or smaller.');
+    throw httpError(413, IMAGE_TYPES.has(mime) ? 'Images must be 100 MB or smaller.' : 'Videos must be 50 MB or smaller on Supabase free tier.');
   }
   return { mime, ext, size: byteLength, kind: IMAGE_TYPES.has(mime) ? 'image' : 'video' };
 }

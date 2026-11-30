@@ -2052,8 +2052,8 @@
         return;
       }
       const isVideo = (file) => (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
-      if (files.some((file) => file.size > (isVideo(file) ? 150 : 50) * 1024 * 1024)) {
-        toast('Images must be 50 MB or smaller and videos must be 150 MB or smaller.', true);
+      if (files.some((file) => file.size > (isVideo(file) ? 50 : 100) * 1024 * 1024)) {
+        toast('Images must be 100 MB or smaller and videos must be 50 MB or smaller (Supabase Free limit).', true);
         return;
       }
       retryFiles = [...files];
@@ -2198,8 +2198,8 @@
       if (!file) return;
       if (!confirmAction('Replace this media everywhere it is used? The old file will be removed.')) return;
       const isVid = (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
-      if (file.size > (isVid ? 150 : 50) * 1024 * 1024) {
-        toast('Images must be 50 MB or smaller and videos must be 150 MB or smaller.', true);
+      if (file.size > (isVid ? 50 : 100) * 1024 * 1024) {
+        toast('Images must be 100 MB or smaller and videos must be 50 MB or smaller (Supabase Free limit).', true);
         return;
       }
       try {
