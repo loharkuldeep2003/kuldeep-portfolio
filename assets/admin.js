@@ -2001,12 +2001,20 @@
         toast('Choose one or more images or videos first.', true);
         return;
       }
-      const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'video/mp4', 'video/webm', 'video/quicktime']);
-      if (files.some((file) => !allowedTypes.has(file.type.toLowerCase()))) {
-        toast('Choose JPEG, PNG, WebP, GIF, AVIF, MP4, WebM or MOV files only.', true);
+      const allowedExts = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg', 'mp4', 'webm', 'mov']);
+      const allowedTypes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml', 'video/mp4', 'video/webm', 'video/quicktime']);
+      const isAllowed = (file) => {
+        const type = (file.type || '').toLowerCase();
+        if (allowedTypes.has(type)) return true;
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        return allowedExts.has(ext);
+      };
+      if (files.some((file) => !isAllowed(file))) {
+        toast('Choose JPEG, PNG, WebP, GIF, AVIF, SVG, MP4, WebM or MOV files only.', true);
         return;
       }
-      if (files.some((file) => file.size > (file.type.startsWith('video/') ? 100 : 20) * 1024 * 1024)) {
+      const isVideo = (file) => (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+      if (files.some((file) => file.size > (isVideo(file) ? 100 : 20) * 1024 * 1024)) {
         toast('Images must be 20 MB or smaller and videos must be 100 MB or smaller.', true);
         return;
       }
