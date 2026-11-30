@@ -203,7 +203,7 @@
         body: file,
         signal
       });
-      if (!response.ok) throw new Error('The file could not be uploaded to Vercel Blob. Check storage usage and try again.');
+      if (!response.ok) throw new Error('The file could not be uploaded to cloud storage. Check storage usage and try again.');
       return await api('/api/admin/media/complete', {
         method: 'POST',
         body: JSON.stringify({
@@ -1967,8 +1967,8 @@
     const altInput = input('alt', '', { placeholder: 'Describe the image' });
     const collectionInput = input('collection', '', { placeholder: 'Collection / album name' });
     const storageReady = state.data.mediaStorageConfigured === true;
-    const readyMessage = 'Vercel Blob is connected. Images up to 20 MB and videos up to 100 MB; uploads stop before the app reaches its 900 MB free storage safety cap.';
-    const setupMessage = 'Persistent uploads are not configured on this server. Connect a Vercel Blob store to enable them. Local disk uploads are disabled on Vercel.';
+    const readyMessage = 'Cloud media storage is connected. Images up to 20 MB and videos up to 100 MB.';
+    const setupMessage = 'Cloud media storage is not configured. Configure Supabase Storage to enable media uploads.';
     const message = h('p', { class: 'auth-note', role: 'status', 'aria-live': 'polite', text: storageReady ? readyMessage : setupMessage });
     const uploadBtn = h('button', { class: 'a-btn primary', type: 'button', text: 'Upload media' });
     const cancelBtn = h('button', { class: 'a-btn danger', type: 'button', text: 'Cancel uploads', hidden: true });

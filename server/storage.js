@@ -115,7 +115,11 @@ async function createUpload({ adminId, mimeType, size, sdk: injectedSdk }) {
       });
       if (res.ok) {
         const data = await res.json();
-        const uploadUrl = new URL(data.url, supa.baseUrl).href;
+        let uploadPath = data.url || '';
+        if (!uploadPath.startsWith('/storage/v1')) {
+          uploadPath = '/storage/v1' + (uploadPath.startsWith('/') ? uploadPath : '/' + uploadPath);
+        }
+        const uploadUrl = new URL(uploadPath, supa.baseUrl).href;
         return { id, path: storagePath, uploadUrl, mime: validated.mime, size: validated.size, kind: validated.kind, expiresAt };
       }
     } catch {}
