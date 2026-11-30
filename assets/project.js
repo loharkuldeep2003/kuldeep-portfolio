@@ -323,9 +323,37 @@
 
     const showcase = el('div', { class: 'case-hero-showcase' }, window.KMArtwork.carousel(project));
 
+    const side = el('div', { class: 'case-side' });
+    if (project.services && project.services.length) {
+      const chips = project.services.map(resolveServiceChip).filter(Boolean);
+      if (chips.length) {
+        side.append(
+          section(
+            'Relevant services',
+            el('div', { class: 'case-services' }, ...chips)
+          )
+        );
+      }
+    }
+    if (project.deliverables && project.deliverables.length) {
+      side.append(
+        section('Deliverables', el('ul', { class: 'case-list' }, ...project.deliverables.map((item) => el('li', { text: item }))))
+      );
+    }
+    if (project.tags && project.tags.length) {
+      side.append(section('Tags', el('div', { class: 'case-services' }, ...project.tags.map((tag) => el('span', { class: 'case-chip', text: tag })))));
+    }
+
+    const copy = el('div', { class: 'case-copy' });
+    if (project.challenge) copy.append(el('h2', { text: 'The challenge' }), el('p', { text: project.challenge }));
+    if (project.approach) copy.append(el('h2', { text: 'Approach & process' }), el('p', { text: project.approach }));
+    if (project.outcome) {
+      copy.append(el('div', { class: 'case-outcome' }, el('h2', { text: 'Outcome' }), el('p', { text: project.outcome })));
+    }
+
     const storySection = el('div', { class: 'case-body case-story-layout' },
-      el('div', { class: 'case-side' }, side),
-      el('div', { class: 'case-copy' }, copy)
+      side,
+      copy
     );
 
     // Complete visual gallery for projects with multiple artworks
