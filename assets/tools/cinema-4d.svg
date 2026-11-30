@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <radialGradient id="c4dSphere" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#4fc3f7"/>
+      <stop offset="25%" stop-color="#0288d1"/>
+      <stop offset="70%" stop-color="#013668"/>
+      <stop offset="100%" stop-color="#001529"/>
+    </radialGradient>
+    <radialGradient id="c4dSpec" cx="32%" cy="28%" r="40%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="40%" stop-color="#b3e5fc" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0288d1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="c4dRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#81d4fa" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0277bd" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Sphere -->
+  <circle cx="24" cy="24" r="21" fill="url(#c4dSphere)"/>
+  <!-- 3D concentric curvature lines -->
+  <ellipse cx="24" cy="24" rx="19" ry="9" fill="none" stroke="url(#c4dRing)" stroke-width="1.8" transform="rotate(-28 24 24)"/>
+  <ellipse cx="24" cy="24" rx="13" ry="5.5" fill="none" stroke="url(#c4dRing)" stroke-width="1.4" transform="rotate(-28 24 24)"/>
+  <!-- Core glow -->
+  <circle cx="24" cy="24" r="6" fill="#e1f5fe" opacity="0.9"/>
+  <circle cx="24" cy="24" r="3.5" fill="#ffffff"/>
+  <!-- Specular highlight -->
+  <circle cx="24" cy="24" r="21" fill="url(#c4dSpec)"/>
+</svg>

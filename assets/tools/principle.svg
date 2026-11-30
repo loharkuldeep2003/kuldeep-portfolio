@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="pGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9C27B0"/>
+      <stop offset="50%" stop-color="#7B1FA2"/>
+      <stop offset="100%" stop-color="#4A148C"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded container -->
+  <rect x="2" y="2" width="44" height="44" rx="10" fill="#FFFFFF"/>
+  <!-- Stylized P symbol with purple gradient -->
+  <path d="M15 12h11.5c4.7 0 8.5 3.6 8.5 8s-3.8 8-8.5 8H21v8h-6V12zm6 11h5.5c1.9 0 3.5-1.3 3.5-3s-1.6-3-3.5-3H21v6z" fill="url(#pGrad)"/>
+</svg>

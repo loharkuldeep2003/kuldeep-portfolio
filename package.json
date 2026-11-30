@@ -1,0 +1,22 @@
+{
+  "name": "kuldeep-malviya-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio and private CMS with local JSON, Supabase, or Cloud Firestore persistence",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "firebase:check": "node scripts/migrate-firestore.js --check",
+    "firebase:preview": "node scripts/migrate-firestore.js --dry-run",
+    "firebase:apply": "node scripts/migrate-firestore.js --apply",
+    "supabase:preview": "node scripts/migrate-supabase.js --dry-run",
+    "supabase:apply": "node scripts/migrate-supabase.js --apply"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0",
+    "firebase-admin": "^14.5.1"
+  }
+}

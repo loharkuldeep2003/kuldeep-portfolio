@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/services", "destination": "/services.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/reviews", "destination": "/reviews.html" },
+    { "source": "/services/:slug", "destination": "/api/handler?__path=/services/:slug" },
+    { "source": "/project/:slug", "destination": "/api/handler?__path=/project/:slug" },
+    { "source": "/admin/:match*", "destination": "/api/handler?__path=/admin/:match*" },
+    { "source": "/admin", "destination": "/api/handler?__path=/admin" },
+    { "source": "/api/:match*", "destination": "/api/handler?__path=/api/:match*" }
+  ]
+}
