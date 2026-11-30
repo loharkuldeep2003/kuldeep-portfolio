@@ -455,6 +455,15 @@
     } catch (err) {
       renderMissing('The case study could not be loaded. Please try again.');
     }
+    // Seamless back navigation to preserve exact scroll position on the portfolio
+    document.querySelectorAll('.page-back, a[href="/#work"], a[href="index.html#work"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
+          e.preventDefault();
+          window.history.back();
+        }
+      });
+    });
   }
 
   init();

@@ -238,8 +238,12 @@
     const grid = section.querySelector('.work-grid');
     const total = projects.length;
     if (grid) {
-      grid.textContent = '';
-      projects.forEach((project, index) => grid.append(projectCard(project, index, total)));
+      const existingSlugs = Array.from(grid.querySelectorAll('[data-project-slug]')).map((c) => c.dataset.projectSlug);
+      const isIdentical = existingSlugs.length === projects.length && existingSlugs.every((slug, i) => slug === projects[i].slug);
+      if (!isIdentical) {
+        grid.textContent = '';
+        projects.forEach((project, index) => grid.append(projectCard(project, index, total)));
+      }
     }
     const note = section.querySelector('.work-note');
     if (note) note.hidden = false;

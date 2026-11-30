@@ -593,6 +593,21 @@
     if (document.hidden && introActive) finishIntro();
   });
 
+  // Restore active state, clear scroll locks and resume animations when returning from bfcache / back navigation
+  window.addEventListener('pageshow', () => {
+    document.body.style.overflow = '';
+    document.body.classList.remove('menu-open', 'dialog-open', 'art-open');
+    document.documentElement.classList.remove('is-page-hidden');
+    document.querySelectorAll('#work [data-reveal]').forEach((el) => {
+      el.classList.add('is-in');
+    });
+    document.querySelectorAll('[data-tilt]').forEach((card) => {
+      card.classList.remove('is-tilting');
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+    });
+  });
+
   // Pause orbital ambience once the hero leaves the viewport
   const heroStage = document.querySelector('.hero');
   if (heroStage && 'IntersectionObserver' in window) {
