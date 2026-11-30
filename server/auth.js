@@ -214,13 +214,32 @@ function isSameOrigin(req) {
   const origin = req.headers.origin;
   const referer = req.headers.referer;
   const host = req.headers.host;
-  if (!host || (!origin && !referer)) return false;
+
+  // On Vercel/proxied deployments, x-forwarded-host carries the public hostname.
+  // Also allow SITE_URL env var as an explicit trusted origin.
+  const forwardedHost = req.headers['x-forwarded-host'];
+  const siteUrl = process.env.SITE_URL || '';
+  let siteHost = '';
+  try { siteHost = new URL(siteUrl).host; } catch { /* ignore */ }
+
+  // Build a set of trusted hosts (all lowercase)
+  const trustedHosts = new Set();
+  if (host) trustedHosts.add(String(host).toLowerCase());
+  if (forwardedHost) {
+    // x-forwarded-host may be comma-separated; take first
+    trustedHosts.add(String(forwardedHost).split(',')[0].trim().toLowerCase());
+  }
+  if (siteHost) trustedHosts.add(siteHost.toLowerCase());
+
+  if (!origin && !referer) return false;
+  if (trustedHosts.size === 0) return false;
+
   const value = origin || referer;
   try {
     const parsed = new URL(value);
     if (parsed.username || parsed.password) return false;
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    if (parsed.host.toLowerCase() !== String(host).toLowerCase()) return false;
+    if (!trustedHosts.has(parsed.host.toLowerCase())) return false;
     if (origin && (parsed.pathname !== '/' || parsed.search || parsed.hash)) return false;
     return true;
   } catch {
