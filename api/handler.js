@@ -22,6 +22,7 @@ module.exports = function handler(req, res) {
     const remaining = parsed.searchParams.size ? `?${parsed.searchParams}` : '';
     req.url = resolved + remaining;
   }
+  console.log('[handler]', req.method, 'orig:', reqUrl, 'resolved to:', req.url);
 
   return portfolioHandler(req, res);
 };

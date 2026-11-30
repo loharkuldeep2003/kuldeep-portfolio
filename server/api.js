@@ -1889,6 +1889,7 @@ async function handleApi(req, res, url) {
       return sendJson(res, 201, result);
     }
 
+    console.warn('[api 404] Unmatched API endpoint:', req.method, url.pathname, 'query:', url.query);
     throw new HttpError(404, 'API endpoint not found.');
   } catch (err) {
     const status = err.status || 500;

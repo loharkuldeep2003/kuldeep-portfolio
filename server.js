@@ -117,17 +117,17 @@ async function handleRequest(req, res) {
     }
 
     // Login and dashboard are separate documents, guarded by the server session.
-    if (pathname === '/admin' || pathname === '/admin/index.html') {
+    if (pathname === '/admin' || pathname === '/admin/index.html' || pathname === '/admin/') {
       return send(res, 303, '', {
         Location: auth.getSession(req) ? '/admin/dashboard' : '/admin/login',
         'Cache-Control': 'no-store'
       });
     }
-    if (pathname === '/admin/login') {
+    if (pathname === '/admin/login' || pathname === '/admin-login.html' || pathname === '/admin-login') {
       if (auth.getSession(req)) return send(res, 303, '', { Location: '/admin/dashboard', 'Cache-Control': 'no-store' });
       return sendFile(res, path.join(ROOT, 'admin-login.html'), { cache: 'no-store' });
     }
-    if (pathname === '/admin/dashboard') {
+    if (pathname === '/admin/dashboard' || pathname === '/admin.html') {
       if (!auth.getSession(req)) return send(res, 303, '', { Location: '/admin/login', 'Cache-Control': 'no-store' });
       return sendFile(res, path.join(ROOT, 'admin.html'), { cache: 'no-store' });
     }
@@ -237,6 +237,7 @@ function canServePublicStaticFallback(req) {
 
 async function handleIncoming(req, res) {
   const pathname = new URL(req.url, 'http://localhost').pathname || '/';
+  console.log('[server]', req.method, req.url, 'pathname:', pathname);
   const stateful = pathname.startsWith('/api/') || pathname.startsWith('/admin') || ['/robots.txt', '/sitemap.xml'].includes(pathname);
   const result = dbModule.usesRemoteStore() && stateful
     ? dbModule.withRequest(() => handleRequest(req, res)) : handleRequest(req, res);
