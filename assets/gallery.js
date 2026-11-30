@@ -93,11 +93,13 @@
         image.decoding = 'async';
         image.src = src;
         image.alt = item.alt || project.title + ' — image ' + (current + 1);
-        image.style.width = '100%';
+        image.style.width = 'auto';
+        image.style.maxWidth = '100%';
         image.style.height = 'auto';
-        image.style.maxHeight = '85vh';
+        image.style.maxHeight = '82vh';
         image.style.objectFit = 'contain';
         image.style.display = 'block';
+        image.style.margin = '0 auto';
         image.style.objectPosition = playback.objectPosition || 'center';
         image.dataset.deviceVisibility = playback.desktop === false && playback.mobile === false ? 'none'
           : (playback.desktop === false ? 'mobile' : (playback.mobile === false ? 'desktop' : 'all'));
@@ -130,59 +132,4 @@
     return host;
   }
   window.KMArtwork = { carousel };
-
-  let dialog, opener;
-  const cache = new Map();
-  document.addEventListener('click', async event => {
-    if (location.protocol === 'file:') return;
-    const link = event.target.closest('#work a[data-project-slug]');
-    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    if (!dialog) {
-      dialog = make('dialog', 'art-dialog');
-      dialog.setAttribute('aria-labelledby', 'artTitle');
-      document.body.append(dialog);
-      dialog.addEventListener('keydown', event => {
-        if (event.defaultPrevented || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-        const controls = dialog.querySelector('.art-controls');
-        if (!controls || controls.hidden) return;
-        event.preventDefault();
-        controls.querySelector(event.key === 'ArrowLeft' ? 'button:first-child' : 'button:last-child').click();
-      });
-      dialog.addEventListener('close', () => {
-        dialog.querySelectorAll('video').forEach(video => video.pause());
-        document.body.classList.remove('art-open');
-        opener?.focus({ preventScroll: true });
-      });
-      dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-    }
-    opener = link;
-    const head = make('header', 'art-dialog-head');
-    const title = make('h2', '', 'Loading project…'); title.id = 'artTitle';
-    const close = make('button', 'art-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close project');
-    close.addEventListener('click', () => dialog.close());
-    head.append(title, close); dialog.replaceChildren(head);
-    dialog.showModal(); document.body.classList.add('art-open');
-    dialog.scrollTop = 0;
-    const slug = link.dataset.projectSlug;
-    try {
-      let project = cache.get(slug);
-      if (!project) {
-        const response = await fetch('/api/projects/' + encodeURIComponent(slug));
-        if (!response.ok) throw new Error('Project unavailable');
-        project = (await response.json()).project; cache.set(slug, project);
-      }
-      if (!dialog.open || opener !== link) return;
-      title.textContent = project.title;
-      const details = make('div', 'art-description');
-      details.append(make('p', '', project.shortDescription));
-      const full = make('a', 'btn btn-primary', 'View full case study ↗'); full.href = '/project/' + encodeURIComponent(slug);
-      details.append(full);
-      dialog.append(carousel(project), details);
-    } catch {
-      title.textContent = 'Preview unavailable';
-      const full = make('a', 'btn btn-primary', 'Open case study ↗'); full.href = '/project/' + encodeURIComponent(slug);
-      dialog.append(full);
-    }
-  });
 })();

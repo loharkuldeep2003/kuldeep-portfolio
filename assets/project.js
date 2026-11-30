@@ -321,46 +321,55 @@
       facts.length ? el('aside', { class: 'case-hero-side' }, el('dl', { class: 'case-facts' }, ...facts)) : el('div')
     );
 
-    const cover = el('div', { class: 'case-cover' }, window.KMArtwork.carousel(project));
+    const showcase = el('div', { class: 'case-hero-showcase' }, window.KMArtwork.carousel(project));
 
-    const side = el('div', { class: 'case-side' });
-    if (project.services && project.services.length) {
-      const chips = project.services.map(resolveServiceChip).filter(Boolean);
-      if (chips.length) {
-        side.append(
-          section(
-            'Relevant services',
-            el('div', { class: 'case-services' }, ...chips)
-          )
-        );
-      }
-    }
-    if (project.deliverables && project.deliverables.length) {
-      side.append(
-        section('Deliverables', el('ul', { class: 'case-list' }, ...project.deliverables.map((item) => el('li', { text: item }))))
-      );
-    }
-    if (project.tags && project.tags.length) {
-      side.append(section('Tags', el('div', { class: 'case-services' }, ...project.tags.map((tag) => el('span', { class: 'case-chip', text: tag })))));
-    }
-
-    const copy = el('div', { class: 'case-copy' });
-    if (project.challenge) copy.append(el('h2', { text: 'The challenge' }), el('p', { text: project.challenge }));
-    if (project.approach) copy.append(el('h2', { text: 'Approach & process' }), el('p', { text: project.approach }));
-    if (project.outcome) {
-      copy.append(el('div', { class: 'case-outcome' }, el('h2', { text: 'Outcome' }), el('p', { text: project.outcome })));
-    }
-
-    root.append(
-      hero,
-      el('div', { class: 'case-body case-feature-layout' },
-        el('div', { class: 'case-visual' }, cover),
-        el('div', { class: 'case-content' }, side, copy)
-      )
+    const storySection = el('div', { class: 'case-body case-story-layout' },
+      el('div', { class: 'case-side' }, side),
+      el('div', { class: 'case-copy' }, copy)
     );
 
+    // Complete visual gallery for projects with multiple artworks
+    const allArtworks = [project.cover, ...(project.gallery || [])]
+      .filter((url, index, self) => url && typeof url === 'string' && self.indexOf(url) === index);
+
+    let gallerySection = null;
+    if (allArtworks.length > 1) {
+      const galleryGrid = el('div', { class: 'case-artworks-grid' });
+      allArtworks.forEach((artUrl, idx) => {
+        const artCard = el('figure', { class: 'case-art-card' },
+          el('div', { class: 'case-art-media' },
+            el('img', {
+              src: artUrl,
+              alt: `${project.title} — artwork ${idx + 1}`,
+              loading: 'lazy',
+              decoding: 'async'
+            })
+          ),
+          el('figcaption', { class: 'case-art-caption mono' },
+            el('span', { text: `FIG. ${String(idx + 1).padStart(2, '0')}` }),
+            el('span', { text: `${project.title}` })
+          )
+        );
+        galleryGrid.append(artCard);
+      });
+
+      gallerySection = el('section', { class: 'case-gallery-block' },
+        el('header', { class: 'case-gallery-head' },
+          el('p', { class: 'section-label mono', text: `FULL VISUAL SHOWCASE · ${allArtworks.length} ARTWORKS` }),
+          el('h2', { text: 'Complete deliverables & key visuals' })
+        ),
+        galleryGrid
+      );
+    }
+
     const reviewHost = el('div');
-    root.append(reviewHost);
+    root.append(
+      hero,
+      showcase,
+      storySection,
+      gallerySection,
+      reviewHost
+    );
     renderReviews(reviewHost, data);
     renderImageComments(reviewHost, data);
   }

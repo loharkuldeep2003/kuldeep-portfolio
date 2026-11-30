@@ -3690,10 +3690,12 @@ a.project { display: block; color: inherit; }
 
 /* Image-led work gallery: original aspect ratios, no card chrome or crop. */
 #work .work-grid { display: block; columns: 3; column-gap: 24px; }
-#work .work-grid .project { display: block; width: 100%; height: auto; margin: 0 0 24px; break-inside: avoid; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none !important; }
+#work .work-grid .project { display: block; width: 100%; height: auto; margin: 0 0 28px; break-inside: avoid; border-radius: 14px; overflow: hidden; transition: transform .35s ease, box-shadow .35s ease; cursor: pointer; }
+#work .work-grid .project:hover { transform: translateY(-4px); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .95), 0 0 0 1px rgba(201, 255, 32, .3); }
 #work .project::before, #work .project::after, #work .project-media::before, #work .project-media::after { display: none; }
-#work .project-shell, #work .project-media { display: block; border: 0; border-radius: 0; background: none; box-shadow: none; aspect-ratio: auto; min-height: 0; overflow: visible; }
-#work .work-grid .project-media :is(img, video) { display: block; position: static; width: 100%; height: auto; max-height: none; object-fit: contain; padding: 0; transform: none; border-radius: 0; }
+#work .project-shell, #work .project-media { display: block; border: 0; border-radius: inherit; background: none; box-shadow: none; aspect-ratio: auto; min-height: 0; overflow: hidden; }
+#work .work-grid .project-media :is(img, video) { display: block; position: static; width: 100%; height: auto; max-height: none; object-fit: contain; padding: 0; transform: none; border-radius: inherit; transition: transform .4s ease; }
+#work .work-grid .project:hover .project-media :is(img, video) { transform: scale(1.02); }
 #work .project-body, #work .project-index { display: none; }
 #work .project:focus-visible { outline: 2px solid #C9FF20; outline-offset: 6px; }
 .art-dialog { position: fixed; inset: 0; margin: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; color: #fff; background: transparent; overflow: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; }
