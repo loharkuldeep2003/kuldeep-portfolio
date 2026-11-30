@@ -13,9 +13,9 @@ if errorlevel 1 (
 )
 echo ========================================================
 echo  Starting Kuldeep Malviya Admin Panel...
-echo  Opening http://localhost:3000/admin in your browser
+echo  Opening http://127.0.0.1:3000/admin in your browser
 echo  Press Ctrl+C to stop the admin server.
 echo ========================================================
-start "" cmd /c "timeout /t 2 /nobreak >nul & start http://localhost:3000/admin"
+start "" cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:3000/admin"
 node server.js
 pause

@@ -16,8 +16,8 @@ if errorlevel 1 (
 )
 echo ========================================================
 echo  Starting Kuldeep Malviya Portfolio & Admin Server...
-echo  Website: http://localhost:3000
-echo  Admin:   http://localhost:3000/admin
+echo  Website: http://127.0.0.1:3000 (or http://localhost:3000)
+echo  Admin:   http://127.0.0.1:3000/admin
 echo  Press Ctrl+C to stop the server.
 echo ========================================================
 node server.js

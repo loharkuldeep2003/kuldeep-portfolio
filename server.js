@@ -23,7 +23,7 @@ const ROOT = __dirname;
 require('./server/config').loadEnvFile();
 
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || undefined;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -287,11 +287,13 @@ async function start() {
   const db = await initializeOnce();
   if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const server = http.createServer(handleIncoming);
-  server.listen(PORT, HOST, () => {
-    console.log('Kuldeep Malviya portfolio running at http://' + HOST + ':' + PORT);
+  const listenArgs = HOST ? [PORT, HOST] : [PORT];
+  server.listen(...listenArgs, () => {
+    const displayHost = HOST || '127.0.0.1';
+    console.log('Kuldeep Malviya portfolio running at http://' + displayHost + ':' + PORT);
     const storeName = dbModule.usesSupabase() ? 'Supabase' : (dbModule.usesFirestore() ? 'Cloud Firestore' : 'local JSON');
     console.log('Datastore: ' + storeName);
-    console.log('Admin: http://' + HOST + ':' + PORT + '/admin ' + (db.admins.length ? '(admin configured)' : '(first-run setup required)'));
+    console.log('Admin: http://' + displayHost + ':' + PORT + '/admin ' + (db.admins.length ? '(admin configured)' : '(first-run setup required)'));
   });
   return server;
 }
