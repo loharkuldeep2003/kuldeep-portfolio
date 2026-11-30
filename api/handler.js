@@ -3,22 +3,24 @@
 const portfolioHandler = require('../server.js');
 
 module.exports = function handler(req, res) {
-  if (req.url && req.url.includes('debug')) {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({
-      url: req.url,
-      query: req.query,
-      headers: req.headers
-    }));
-  }
   const reqUrl = req.url || '/';
   const parsed = new URL(reqUrl, 'http://localhost');
   const pathParam = (req.query && req.query.__path) || parsed.searchParams.get('__path');
+  const headerPath = req.headers['x-matched-path'] || req.headers['x-vercel-matched-path'] || req.headers['x-forwarded-uri'];
 
-  if (pathParam) {
+  let resolved = '';
+  if (pathParam && !pathParam.includes(':')) {
+    resolved = pathParam;
+  } else if (headerPath && !headerPath.startsWith('/api/handler')) {
+    resolved = headerPath;
+  } else if (parsed.pathname && !parsed.pathname.startsWith('/api/handler')) {
+    resolved = parsed.pathname;
+  }
+
+  if (resolved) {
     parsed.searchParams.delete('__path');
     const remaining = parsed.searchParams.size ? `?${parsed.searchParams}` : '';
-    req.url = pathParam + remaining;
+    req.url = resolved + remaining;
   }
 
   return portfolioHandler(req, res);
