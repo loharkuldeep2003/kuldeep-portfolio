@@ -103,9 +103,19 @@ function siteOrigin(req) {
 
 async function handleRequest(req, res) {
   const parsedUrl = new URL(req.url, 'http://localhost');
-  const parsed = { pathname: parsedUrl.pathname, query: Object.fromEntries(parsedUrl.searchParams) };
-  let pathname = parsed.pathname || '/';
+  const pathParam = (req.query && req.query.__path) || parsedUrl.searchParams.get('__path');
+  const headerPath = req.headers && (req.headers['x-matched-path'] || req.headers['x-vercel-matched-path'] || req.headers['x-forwarded-uri']);
+
+  let pathname = parsedUrl.pathname || '/';
+  if (pathParam && !pathParam.includes(':')) {
+    pathname = pathParam.split('?')[0];
+  } else if (headerPath && !headerPath.startsWith('/api/handler') && pathname.startsWith('/api/handler')) {
+    pathname = headerPath.split('?')[0];
+  }
+
   if (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1);
+  const parsed = { pathname, query: Object.fromEntries(parsedUrl.searchParams) };
+  delete parsed.query.__path;
 
   try {
     if (pathname.startsWith('/api/')) {

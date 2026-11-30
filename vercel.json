@@ -3,17 +3,9 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/services", "destination": "/services.html" },
-    { "source": "/services/", "destination": "/services.html" },
     { "source": "/contact", "destination": "/contact.html" },
-    { "source": "/contact/", "destination": "/contact.html" },
     { "source": "/reviews", "destination": "/reviews.html" },
-    { "source": "/reviews/", "destination": "/reviews.html" },
-    { "source": "/admin", "destination": "/admin-login.html" },
-    { "source": "/admin/", "destination": "/admin-login.html" },
-    { "source": "/admin/login", "destination": "/admin-login.html" },
-    { "source": "/admin/dashboard", "destination": "/admin.html" },
     { "source": "/services/:slug", "destination": "/service.html" },
-    { "source": "/project/:slug", "destination": "/project.html" },
-    { "source": "/api/(.*)", "destination": "/api/handler?__path=/api/$1" }
+    { "source": "/project/:slug", "destination": "/project.html" }
   ]
 }
