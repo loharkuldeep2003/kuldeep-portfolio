@@ -178,6 +178,44 @@
     });
   }
 
+  async function prepareDataUrlForServer(file) {
+    const isImage = (file.type || '').startsWith('image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name);
+    if (!isImage || file.size <= 3.5 * 1024 * 1024 || file.type === 'image/svg+xml' || file.name.endsWith('.svg')) {
+      return await readFileAsDataUrl(file);
+    }
+    // High-resolution client-side compression for large images (e.g. 10MB -> 2MB 4K image)
+    return new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let { width, height } = img;
+        const maxDim = 3840; // 4K max dimension
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const format = (file.type === 'image/png' || file.name.endsWith('.png')) ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(format, 0.92));
+      };
+      img.onerror = async () => {
+        URL.revokeObjectURL(url);
+        resolve(await readFileAsDataUrl(file));
+      };
+      img.src = url;
+    });
+  }
+
   function adminMediaUrl(value) {
     const source = String(value || '').trim();
     if (!source) return '';
@@ -221,7 +259,7 @@
       if (signal && signal.aborted) throw directErr;
       console.warn('[uploadMediaFile] Direct upload failed, falling back to server upload:', directErr.message);
       try {
-        const dataUrl = await readFileAsDataUrl(file);
+        const dataUrl = await prepareDataUrlForServer(file);
         return await api('/api/admin/media/upload-direct', {
           method: 'POST',
           body: JSON.stringify({
@@ -2014,8 +2052,8 @@
         return;
       }
       const isVideo = (file) => (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
-      if (files.some((file) => file.size > (isVideo(file) ? 100 : 20) * 1024 * 1024)) {
-        toast('Images must be 20 MB or smaller and videos must be 100 MB or smaller.', true);
+      if (files.some((file) => file.size > (isVideo(file) ? 150 : 50) * 1024 * 1024)) {
+        toast('Images must be 50 MB or smaller and videos must be 150 MB or smaller.', true);
         return;
       }
       retryFiles = [...files];
@@ -2159,8 +2197,9 @@
       const file = replaceInput.files && replaceInput.files[0];
       if (!file) return;
       if (!confirmAction('Replace this media everywhere it is used? The old file will be removed.')) return;
-      if (file.size > (file.type.startsWith('video/') ? 100 : 20) * 1024 * 1024) {
-        toast('Images must be 20 MB or smaller and videos must be 100 MB or smaller.', true);
+      const isVid = (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+      if (file.size > (isVid ? 150 : 50) * 1024 * 1024) {
+        toast('Images must be 50 MB or smaller and videos must be 150 MB or smaller.', true);
         return;
       }
       try {
