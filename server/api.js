@@ -1073,7 +1073,8 @@ function mediaReferences(url) {
   db.projects.forEach((p) => {
     if (p.cover === url) refs.push({ type: 'project', slug: p.slug, field: 'cover' });
     (p.gallery || []).forEach((img, i) => {
-      if (img.url === url) refs.push({ type: 'project', slug: p.slug, field: `gallery[${i}]` });
+      const imgUrl = typeof img === 'string' ? img : (img && img.url ? img.url : '');
+      if (imgUrl === url) refs.push({ type: 'project', slug: p.slug, field: `gallery[${i}]` });
     });
   });
   db.services.forEach((s) => {
@@ -1087,8 +1088,10 @@ function replaceUrlEverywhere(oldUrl, newUrl, mediaInfo = null) {
   const db = dbModule.load();
   db.projects.forEach((p) => {
     if (p.cover === oldUrl) p.cover = newUrl;
-    (p.gallery || []).forEach((img) => {
-      if (img.url === oldUrl) {
+    (p.gallery || []).forEach((img, idx) => {
+      if (typeof img === 'string') {
+        if (img === oldUrl) p.gallery[idx] = newUrl;
+      } else if (img && img.url === oldUrl) {
         img.url = newUrl;
         if (mediaInfo) {
           img.kind = mediaInfo.kind;
@@ -1100,7 +1103,51 @@ function replaceUrlEverywhere(oldUrl, newUrl, mediaInfo = null) {
   db.services.forEach((s) => {
     if (s.cover === oldUrl) s.cover = newUrl;
   });
-  if (db.seo.shareImage === oldUrl) db.seo.shareImage = newUrl;
+  if (db.seo && db.seo.shareImage === oldUrl) db.seo.shareImage = newUrl;
+}
+
+function removeUrlEverywhere(url) {
+  const db = dbModule.load();
+  const affected = [];
+  db.projects.forEach((p) => {
+    let changed = false;
+    if (p.cover === url) {
+      if (Array.isArray(p.gallery) && p.gallery.length > 0) {
+        const next = p.gallery.shift();
+        p.cover = typeof next === 'string' ? next : (next && next.url ? next.url : '');
+      } else {
+        p.cover = '';
+      }
+      changed = true;
+      affected.push({ type: 'project', slug: p.slug, field: 'cover' });
+    }
+    if (Array.isArray(p.gallery)) {
+      const initialLen = p.gallery.length;
+      p.gallery = p.gallery.filter((img) => {
+        const imgUrl = typeof img === 'string' ? img : (img && img.url ? img.url : '');
+        return imgUrl !== url;
+      });
+      if (p.gallery.length !== initialLen) {
+        changed = true;
+        affected.push({ type: 'project', slug: p.slug, field: 'gallery' });
+      }
+    }
+    if (changed) {
+      p.updatedAt = new Date().toISOString();
+    }
+  });
+  db.services.forEach((s) => {
+    if (s.cover === url) {
+      s.cover = '';
+      s.updatedAt = new Date().toISOString();
+      affected.push({ type: 'service', slug: s.slug, field: 'cover' });
+    }
+  });
+  if (db.seo && db.seo.shareImage === url) {
+    db.seo.shareImage = '';
+    affected.push({ type: 'seo', slug: 'site', field: 'shareImage' });
+  }
+  return affected;
 }
 
 function deleteUploadFile(url) {
@@ -1770,17 +1817,13 @@ async function handleAdminApi(req, res, url) {
       return sendJson(res, 200, { media: item });
     }
     if (req.method === 'DELETE') {
-      const refs = mediaReferences(item.url);
-      const force = String(url.query.force || '') === '1';
-      if (refs.length && !force) {
-        throw new HttpError(409, 'This image is still in use. Replace it or remove those references first.', { references: refs });
-      }
-      if (item.storagePath) await mediaStorage.deleteObject(item.storagePath);
+      const removedRefs = removeUrlEverywhere(item.url);
+      if (item.storagePath) await mediaStorage.deleteObject(item.storagePath).catch(() => {});
       db.media = db.media.filter((m) => m.id !== item.id);
       deleteUploadFile(item.url);
       audit(found.admin.email, 'media.deleted', 'media', item.id, item.filename);
       await dbModule.save();
-      return sendJson(res, 200, { ok: true });
+      return sendJson(res, 200, { ok: true, removedFrom: removedRefs });
     }
   }
 

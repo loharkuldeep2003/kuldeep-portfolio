@@ -2179,15 +2179,15 @@
         onclick: async () => {
           if (!confirmAction(`Delete “${item.filename}”? It will be removed from the library and from any project that uses it.`)) return;
           try {
-            await api(`/api/admin/media/${item.id}`, { method: 'DELETE' });
-            toast('Image deleted.');
+            const res = await api(`/api/admin/media/${item.id}`, { method: 'DELETE' });
+            const removedCount = res && res.removedFrom ? res.removedFrom.length : 0;
+            toast(removedCount > 0
+              ? `“${item.filename}” deleted and automatically removed from ${removedCount} project reference(s).`
+              : `“${item.filename}” deleted from media library.`);
             await loadData();
             renderTab();
           } catch (err) {
-            const refs = err.payload && err.payload.references;
-            toast(refs && refs.length
-              ? `Still used by ${refs.map((ref) => `${ref.type} “${ref.slug}”${ref.field ? ` (${ref.field})` : ''}`).join(', ')}. Replace it first.`
-              : err.message, true);
+            toast(err.message || 'Could not delete media.', true);
           }
         }
       })

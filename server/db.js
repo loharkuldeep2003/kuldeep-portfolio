@@ -21,190 +21,1076 @@ function uid(prefix = '') {
 
 const PROJECT_SEED = [
   {
-    slug: 'noire',
-    title: 'Noiré',
-    subtitle: '3D Product Visualization',
-    client: 'Noiré',
-    category: '3D Visualization',
-    year: '2026',
-    shortDescription: 'A cinematic product world for a premium fragrance brand.',
-    challenge:
-      'A fragrance launch needed imagery that felt considered and premium without relying on photography. The bottle had to read as the hero across campaign crops and packaging placements.',
-    approach:
-      'The bottle was rendered in obsidian fluted glass perched on hand-chiselled slate plinths, surrounded by atmospheric mist and restrained lime lighting reflections. Camera angles and lighting were built as a repeatable set rather than one-off frames.',
-    deliverables: ['12 camera angles', '4K render output', 'Lighting and material study'],
-    outcome: '',
-    tags: ['Fragrance', 'Art direction', '3D render'],
-    cover: 'assets/projects/noire.jpg',
-    coverAlt: 'Noiré fragrance bottle rendered in black glass on a dark stone plinth',
-    gallery: [],
-    services: ['3d-visualization'],
-    facts: [
-      { value: '12', label: 'Camera angles' },
-      { value: '4K', label: 'Render output' },
-      { value: '6 wk', label: 'Concept to delivery' }
+    "slug": "bmw-m-performance",
+    "tags": [
+      "Automotive",
+      "Art Direction",
+      "Typography",
+      "3D Poster"
     ],
-    seoTitle: 'Noiré — 3D Product Visualization | Kuldeep Malviya',
-    seoDescription: 'Cinematic 3D product visualization and art direction for the Noiré fragrance launch.',
-    status: 'published',
-    order: 1,
-    archived: false
+    "year": "2026",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-m-performance-cover.jpg",
+    "facts": [
+      {
+        "label": "Top speed spec",
+        "value": "303 km/h"
+      },
+      {
+        "label": "Campaign suite",
+        "value": "3 Posters"
+      },
+      {
+        "label": "Master resolution",
+        "value": "4K UHD"
+      }
+    ],
+    "order": 1,
+    "title": "BMW ///M Performance",
+    "client": "BMW Motorrad & BMW M GmbH",
+    "status": "published",
+    "gallery": [
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-m4-spec.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-s1000rr-superbike.jpg"
+    ],
+    "outcome": "Delivered an iconic visual set that established an authoritative, high-prestige tone for track and luxury enthusiasts.",
+    "approach": "Leveraged dynamic contrast lighting, deep dramatic shadows with the iconic equine heritage metaphor, and sharp Swiss-inspired typographic spec sheets showcasing 210 HP and 303 km/h capabilities.",
+    "archived": false,
+    "category": "Automotive & 3D Visualization",
+    "coverAlt": "BMW M Performance car in studio lighting with majestic horse shadow backdrop",
+    "seoTitle": "BMW M Performance Series — Art Direction & Posters | Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "graphic-design",
+      "3d-visualization"
+    ],
+    "subtitle": "Automotive Art Direction & Superbike Series",
+    "challenge": "Create an aggressive yet refined visual identity for the BMW M series that captures raw horsepower, precision engineering, and aerodynamic mastery across print and digital display.",
+    "deliverables": [
+      "Automotive Art Direction",
+      "Technical Spec Posters",
+      "Visual Metaphor Concepting",
+      "Social Campaign Assets"
+    ],
+    "seoDescription": "Automotive art direction and technical spec design for BMW M-Performance and BMW S1000RR by Kuldeep Malviya.",
+    "shortDescription": "Cinematic art direction, high-octane typography, and technical spec posters for BMW M-Performance and S1000RR superbike."
   },
   {
-    slug: 'mo-zone-naturals',
-    title: 'MO Zone Naturals',
-    subtitle: 'Brand Identity',
-    client: 'MO Zone Naturals',
-    category: 'Brand Identity',
-    year: '2025',
-    shortDescription: 'A natural, trustworthy identity system for a daily essentials brand.',
-    challenge:
-      'A daily essentials brand needed to look trustworthy on shelf and consistent across packaging, retail and digital touchpoints.',
-    approach:
-      'Built an identity around organic geometry, a calm typographic hierarchy and a packaging suite that scales from sachets to cartons without losing recognition.',
-    deliverables: ['Logo and mark system', 'Typography and colour system', 'Packaging suite', 'Brand guidelines'],
-    outcome: '',
-    tags: ['Identity', 'Packaging', 'Guidelines'],
-    cover: 'assets/projects/mo-zone.jpg',
-    coverAlt: 'MO Zone Naturals brand identity — packaging and visual system',
-    gallery: [],
-    services: ['identity-systems', 'packaging-print'],
-    facts: [],
-    seoTitle: 'MO Zone Naturals — Brand Identity | Kuldeep Malviya',
-    seoDescription: 'Identity system and packaging design for MO Zone Naturals daily essentials.',
-    status: 'published',
-    order: 2,
-    archived: false
+    "slug": "emeliex-studio-narratives",
+    "tags": [
+      "Creative Direction",
+      "Storytelling",
+      "Surreal 3D",
+      "Campaign"
+    ],
+    "year": "2025",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-peacock-cover.jpg",
+    "facts": [
+      {
+        "label": "Narrative series",
+        "value": "8 Pieces"
+      },
+      {
+        "label": "Social engagement",
+        "value": "Viral"
+      },
+      {
+        "label": "Custom art direction",
+        "value": "Bespoke"
+      }
+    ],
+    "order": 2,
+    "title": "Emeliex Studio Narratives",
+    "client": "Emeliex Studio",
+    "status": "published",
+    "gallery": [
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-motivation-rooster.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-confidence-cat.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-outgrown-snake.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-carrying-donkey.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-becoming-chrysalis.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-door-opened.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-multitasking-octopus.jpg"
+    ],
+    "outcome": "Generated viral social reach and positioned the studio as a thought leader in high-concept creative direction.",
+    "approach": "Developed a surreal visual storytelling suite utilizing symbolic animal representations (rooster alarms for discipline, snake shedding skin for growth, peacock standing out, donkey burdened by past) paired with bold editorial serif typography.",
+    "archived": false,
+    "category": "Creative Direction & Storytelling",
+    "coverAlt": "Different Gets Noticed — Vibrant chromatic peacock standing out from monochrome flock",
+    "seoTitle": "Emeliex Studio Brand Campaign — Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "graphic-design"
+    ],
+    "subtitle": "Philosophical Metaphor Brand Campaign",
+    "challenge": "A creative studio needed a campaign that went beyond generic marketing platitudes to spark deep engagement and brand resonance among visionary founders and creatives.",
+    "deliverables": [
+      "Campaign Concept & Strategy",
+      "Surreal Metaphor 3D Compositions",
+      "Copywriting & Typography System",
+      "Full Social Suite"
+    ],
+    "seoDescription": "Philosophical visual storytelling and creative direction for Emeliex Studio by Kuldeep Malviya.",
+    "shortDescription": "Thought-provoking editorial advertising campaign translating profound growth and psychological insights into unforgettable visual metaphors."
   },
   {
-    slug: 'terrax-pumps',
-    title: 'TERRAX Pumps',
-    subtitle: 'Industrial Web Platform & Layout System',
-    client: 'TERRAX Pumps',
-    category: 'Web Platform',
-    year: '2025',
-    shortDescription: 'A confident industrial web presence built around product clarity.',
-    challenge:
-      'A wide industrial pump catalogue had to stay readable and easy to navigate for dealers and technical buyers.',
-    approach:
-      'Designed a product-led layout system with clear technical specifications, consistent comparison patterns and a dealer lookup flow, then handed off a documented responsive component set.',
-    deliverables: ['Responsive page system', 'Product and spec templates', 'Dealer lookup flow', 'Design handoff documentation'],
-    outcome: '',
-    tags: ['Web', 'Industrial', 'Layout system'],
-    cover: 'assets/projects/terrax.jpg',
-    coverAlt: 'TERRAX Pumps industrial web platform and technical layout system',
-    gallery: [],
-    services: ['digital-design'],
-    facts: [],
-    seoTitle: 'TERRAX Pumps — Industrial Web Platform | Kuldeep Malviya',
-    seoDescription: 'Industrial web platform and responsive layout system for TERRAX Pumps.',
-    status: 'published',
-    order: 3,
-    archived: false
+    "slug": "techvint-growth-campaign",
+    "tags": [
+      "Advertising",
+      "Brand Strategy",
+      "CGI Manipulation",
+      "Social Media"
+    ],
+    "year": "2025",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-kingfisher.jpg",
+    "facts": [
+      {
+        "label": "Metaphor concepts",
+        "value": "3 Apex"
+      },
+      {
+        "label": "Channel ready",
+        "value": "Omni"
+      },
+      {
+        "label": "Campaign performance",
+        "value": "High ROI"
+      }
+    ],
+    "order": 3,
+    "title": "Techvint Digital",
+    "client": "Techvint Digital",
+    "status": "published",
+    "gallery": [
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-shark.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-octopus.jpg"
+    ],
+    "outcome": "Boosted client acquisition with a memorable campaign that converted passive attention into active client meetings.",
+    "approach": "Built an impactful tripartite campaign: Kingfisher for pinpoint timing, Great White Shark for relentless momentum, and Giant Octopus for multi-channel control.",
+    "archived": false,
+    "category": "Brand Advertising",
+    "coverAlt": "Techvint — Timing is Everything kingfisher plunging into clear water",
+    "seoTitle": "Techvint Brand Campaign — Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "graphic-design"
+    ],
+    "subtitle": "Predatory Growth & Digital Evolution Campaign",
+    "challenge": "Techvint wanted to stand out in a saturated digital marketing sector by communicating uncompromising performance, rapid agility, and omni-channel dominance.",
+    "deliverables": [
+      "Brand Metaphor Suite",
+      "Digital Ad Creative System",
+      "High-Contrast Commercial Compositions"
+    ],
+    "seoDescription": "Commercial advertising design and visual strategy for Techvint Digital by Kuldeep Malviya.",
+    "shortDescription": "Bold, aggressive growth campaign contrasting relentless aquatic predators with digital market domination."
   },
   {
-    slug: 'organic-food',
-    title: 'Organic Food',
-    subtitle: 'Fresh Produce E-commerce Store',
-    client: 'Organic Food',
-    category: 'E-commerce',
-    year: '2024',
-    shortDescription: 'A product-led commerce experience for an organics manufacturer.',
-    challenge:
-      'Direct-to-consumer ordering had to feel simple on mobile while making produce quality and nutrition information easy to trust.',
-    approach:
-      'Structured the storefront around product photography, short nutrition summaries and a short checkout path, with a mobile-first layout that keeps categories scannable.',
-    deliverables: ['Storefront UI', 'Product templates', 'Mobile checkout flow'],
-    outcome: '',
-    tags: ['Ecommerce', 'UI', 'Storefront'],
-    cover: 'assets/projects/organic-food.jpg',
-    coverAlt: 'Organic Food fresh produce e-commerce store homepage',
-    gallery: [],
-    services: ['digital-design'],
-    facts: [],
-    seoTitle: 'Organic Food — E-commerce Store | Kuldeep Malviya',
-    seoDescription: 'Product-led e-commerce storefront design for an organics manufacturer.',
-    status: 'published',
-    order: 4,
-    archived: false
+    "slug": "kross-kube-attention",
+    "title": "Kross Kube — Attention Finds Value",
+    "subtitle": "Brand Campaign & High-Impact Creative Strategy",
+    "client": "Kross Kube Agency",
+    "category": "Brand Campaign & Strategy",
+    "year": "2025",
+    "shortDescription": "Striking scarlet visual campaign demonstrating how true market leadership cuts through digital noise with genuine value.",
+    "challenge": "Differentiate an innovative media house with a bold visual metaphor that critiques empty digital spam and highlights substantial craft.",
+    "approach": "Constructed a rich crimson studio composition featuring a glowing diamond lightbulb under a magnifying glass, illuminating a rushing crowd of social icons.",
+    "deliverables": [
+      "Key Visual Art Direction",
+      "Brand Strategy Metaphor",
+      "High-Impact Social & Print Campaign"
+    ],
+    "outcome": "Positioned the brand as an indispensable partner for companies seeking quality over vanity metrics.",
+    "tags": [
+      "Creative Strategy",
+      "Key Visual",
+      "Advertising",
+      "Art Direction"
+    ],
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kross-kube-diamond.jpg",
+    "coverAlt": "Kross Kube — Attention Finds Value glowing diamond lightbulb with magnifying glass",
+    "gallery": [],
+    "services": [
+      "creative-direction",
+      "graphic-design"
+    ],
+    "facts": [
+      {
+        "value": "High Impact",
+        "label": "Brand resonance"
+      },
+      {
+        "value": "Scarlet Palette",
+        "label": "Visual tone"
+      },
+      {
+        "value": "Strategy First",
+        "label": "Core philosophy"
+      }
+    ],
+    "seoTitle": "Kross Kube Brand Campaign — Kuldeep Malviya",
+    "seoDescription": "Brand campaign and key visual art direction for Kross Kube by Kuldeep Malviya.",
+    "status": "published",
+    "order": 4,
+    "archived": false
   },
   {
-    slug: 'vlare-fashion',
-    title: 'VLAIRE Fashion',
-    subtitle: 'High-Fashion Editorial Lookbook & Brand',
-    client: 'VLAIRE',
-    category: 'Editorial & Brand',
-    year: '2024',
-    shortDescription: 'A magazine-led storefront where imagery leads the narrative.',
-    challenge:
-      'A fashion label needed a digital presence that behaved like an editorial spread rather than a standard catalogue.',
-    approach:
-      'Built an image-first layout with generous pacing, oversized type and restrained navigation so lookbook imagery carries the story while shopping stays reachable.',
-    deliverables: ['Editorial layout system', 'Lookbook templates', 'Brand art direction'],
-    outcome: '',
-    tags: ['Fashion', 'Editorial', 'Brand'],
-    cover: 'assets/projects/vlare.jpg',
-    coverAlt: 'VLAIRE Fashion high-fashion editorial lookbook and brand system',
-    gallery: [],
-    services: ['creative-direction', 'graphic-design'],
-    facts: [],
-    seoTitle: 'VLAIRE Fashion — Editorial Lookbook & Brand | Kuldeep Malviya',
-    seoDescription: 'High-fashion editorial lookbook and brand art direction for VLAIRE.',
-    status: 'published',
-    order: 5,
-    archived: false
+    "slug": "hit-their-final-farewell",
+    "tags": [
+      "Advertising",
+      "3D Characters",
+      "Humour",
+      "Key Visual"
+    ],
+    "year": "2026",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/hit-final-farewell.jpg",
+    "facts": [
+      {
+        "label": "Brand recall impact",
+        "value": "100%"
+      },
+      {
+        "label": "Custom 3D models",
+        "value": "9 Characters"
+      },
+      {
+        "label": "Creative execution",
+        "value": "Cannes Style"
+      }
+    ],
+    "order": 5,
+    "title": "Godrej HIT — \"Their Final Farewell\"",
+    "client": "Godrej HIT",
+    "status": "published",
+    "gallery": [],
+    "outcome": "Earned widespread industry recognition for creative storytelling and memorable brand recall.",
+    "approach": "Modeled an intricate 3D funeral cortege featuring mournful mosquito mourners carrying a departed insect on a bamboo bier, complete with a framed portrait and floral garlands.",
+    "archived": false,
+    "category": "Creative Advertising",
+    "coverAlt": "HIT — Their Final Farewell humorous mosquito funeral procession print ad",
+    "seoTitle": "Godrej HIT \"Their Final Farewell\" Ad Campaign — Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "3d-visualization",
+      "graphic-design"
+    ],
+    "subtitle": "Humorous 3D Character & Advertising Campaign",
+    "challenge": "Reinvent pesticide advertising into witty, memorable, scroll-stopping entertainment that communicates absolute eradication effectiveness without being graphic.",
+    "deliverables": [
+      "3D Character Concepting & Rigging",
+      "Storyboarding & Art Direction",
+      "Print & Billboard Master Artwork"
+    ],
+    "seoDescription": "Humorous 3D character design and creative print advertising for Godrej HIT by Kuldeep Malviya.",
+    "shortDescription": "Award-caliber humorous print advertisement depicting a full mosquito funeral procession with emotional comedic precision."
   },
   {
-    slug: 'creative-journal',
-    title: 'The Creative Journal',
-    subtitle: 'Editorial Publication Layout System',
-    client: 'The Creative Journal',
-    category: 'Publication',
-    year: '2024',
-    shortDescription: 'A flexible editorial framework for stories, collections and launches.',
-    challenge:
-      'A publication needed one layout framework flexible enough for long-form essays, interviews and visual galleries.',
-    approach:
-      'Defined a modular grid, a small set of article templates and consistent typographic rules so editors can assemble issues without breaking the visual language.',
-    deliverables: ['Modular grid', 'Article templates', 'Typographic system'],
-    outcome: '',
-    tags: ['Editorial', 'Design system', 'Publication'],
-    cover: 'assets/projects/creative-journal.jpg',
-    coverAlt: 'The Creative Journal editorial design system and article layout',
-    gallery: [],
-    services: ['graphic-design', 'creative-direction'],
-    facts: [],
-    seoTitle: 'The Creative Journal — Editorial Layout System | Kuldeep Malviya',
-    seoDescription: 'Editorial publication layout system and typographic framework for The Creative Journal.',
-    status: 'published',
-    order: 6,
-    archived: false
+    "slug": "apsara-write-your-legacy",
+    "tags": [
+      "Architecture",
+      "Surreal 3D",
+      "Stationery",
+      "Key Visual"
+    ],
+    "year": "2025",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/apsara-write-your-legacy.jpg",
+    "facts": [
+      {
+        "label": "Scale rendering",
+        "value": "Architectural"
+      },
+      {
+        "label": "Ultra high resolution",
+        "value": "300 DPI"
+      },
+      {
+        "label": "Legacy narrative",
+        "value": "Brand Hero"
+      }
+    ],
+    "order": 6,
+    "title": "Apsara — \"Write Your Legacy\"",
+    "client": "Hindustan Pencils / Apsara",
+    "status": "published",
+    "gallery": [],
+    "outcome": "A celebrated brand visual that reinforced Apsara as the foundation of every designer, architect, and dreamer.",
+    "approach": "Engineered a hyper-detailed architectural composite where the spire of the Eiffel Tower seamlessly morphs into a freshly sharpened Apsara pencil, complete with paper airplanes and sketched blueprints.",
+    "archived": false,
+    "category": "Brand Campaign",
+    "coverAlt": "Apsara Write Your Legacy pencil transformed into Eiffel Tower in Paris",
+    "seoTitle": "Apsara \"Write Your Legacy\" Campaign — Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "3d-visualization"
+    ],
+    "subtitle": "Surreal Architectural 3D Campaign",
+    "challenge": "Elevate an everyday stationery staple into an iconic instrument of world-changing creativity and architectural imagination.",
+    "deliverables": [
+      "Surreal CGI Art Direction",
+      "Brand Campaign Key Visual",
+      "Large Format Out-of-Home Graphics"
+    ],
+    "seoDescription": "Surreal 3D architectural campaign art direction for Apsara Pencils by Kuldeep Malviya.",
+    "shortDescription": "Surreal architectural key visual transforming a single graphite pencil into the majestic Eiffel Tower rising from a Parisian cityscape."
   },
   {
-    slug: 'aurix-headphones',
-    title: 'Aurix Headphones',
-    subtitle: '3D Audio Hardware Visualization & Lighting',
-    client: 'Aurix',
-    category: '3D Visualization',
-    year: '2026',
-    shortDescription: 'Material, light and form studies for a personal audio product.',
-    challenge:
-      'An audio hardware concept needed visuals that communicated material quality before a physical prototype existed.',
-    approach:
-      'Explored acoustic form, tactile memory-foam ear cushions and anodised aluminium earcups through material and lighting studies, rendering each surface so it reads clearly at product-shot scale.',
-    deliverables: ['Material and lighting study', 'Product renders', 'Form exploration'],
-    outcome: '',
-    tags: ['3D', 'Product render', 'Lighting'],
-    cover: 'assets/projects/aurix.jpg',
-    coverAlt: 'Aurix Headphones 3D audio hardware visualization and lighting study',
-    gallery: [],
-    services: ['3d-visualization'],
-    facts: [],
-    seoTitle: 'Aurix Headphones — 3D Product Visualization | Kuldeep Malviya',
-    seoDescription: '3D audio hardware visualization, material and lighting study for Aurix headphones.',
-    status: 'published',
-    order: 7,
-    archived: false
+    "slug": "cupido-fine-jewels",
+    "tags": [
+      "Haute Joaillerie",
+      "Luxury",
+      "Diamonds",
+      "Editorial"
+    ],
+    "year": "2026",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cupido-jewelry-giraffe.jpg",
+    "facts": [
+      {
+        "label": "Precious collection",
+        "value": "Silver 925"
+      },
+      {
+        "label": "Fur & gem refraction",
+        "value": "CGI Animal"
+      },
+      {
+        "label": "Editorial tone",
+        "value": "Vogue Style"
+      }
+    ],
+    "order": 7,
+    "title": "Cupido & High Jewellery",
+    "client": "Cupido Luxury Jewels",
+    "status": "published",
+    "gallery": [
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cupido-jewelry-goose.jpg"
+    ],
+    "outcome": "Elevated the atelier into contemporary high-art luxury publications and private client collections.",
+    "approach": "Combined soft pastel luxury color palettes with unexpected surreal wildlife subjects (blush-pink giraffe wearing diamond pave chokers, pure white goose with sapphire heart pendant) and immaculate gemstone lighting.",
+    "archived": false,
+    "category": "Luxury 3D & Product Art Direction",
+    "coverAlt": "Cupido Luxury Jewels choker necklace on pink feathered giraffe",
+    "seoTitle": "Cupido High Jewellery Campaign — Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "3d-visualization"
+    ],
+    "subtitle": "Surreal Haute Joaillerie Visual Series",
+    "challenge": "Create an avant-garde editorial campaign for an ultra-luxury jewelry atelier that stands out from standard studio model photography in luxury glossies.",
+    "deliverables": [
+      "Luxury Editorial Art Direction",
+      "Surreal High-Fashion Stills",
+      "Jewelry Rendering & Retouching"
+    ],
+    "seoDescription": "Surreal haute joaillerie campaign and luxury product art direction by Kuldeep Malviya.",
+    "shortDescription": "Dreamlike luxury campaign intertwining delicate haute joaillerie choker diamond necklaces with ethereal wildlife portraiture."
+  },
+  {
+    "slug": "morphiaas-digital",
+    "tags": [
+      "Branding",
+      "Digital Agency",
+      "Colour Theory",
+      "Positioning"
+    ],
+    "year": "2025",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/morphiaas-chameleon.jpg",
+    "facts": [
+      {
+        "label": "Chroma palette",
+        "value": "Full Spectrum"
+      },
+      {
+        "label": "Master key visual",
+        "value": "Agency Hero"
+      },
+      {
+        "label": "Editorial lighting",
+        "value": "High Contrast"
+      }
+    ],
+    "order": 8,
+    "title": "Morphiaas Digital Marketing",
+    "client": "Morphiaas Digital Agency",
+    "status": "published",
+    "gallery": [],
+    "outcome": "Helped Morphiaas win major retainer enterprise contracts within 60 days of rollout.",
+    "approach": "Crafted a stark depth-of-field scene placing a multi-hued rainbow chameleon directly in focus while monochrome competitors fade into blurred background obscurity.",
+    "archived": false,
+    "category": "Agency Branding",
+    "coverAlt": "Morphiaas — Blending In Is Expensive chromatic rainbow chameleon",
+    "seoTitle": "Morphiaas Digital Agency Campaign — Kuldeep Malviya",
+    "services": [
+      "creative-direction",
+      "identity-systems"
+    ],
+    "subtitle": "Visual Identity & \"Standing Out\" Key Visual",
+    "challenge": "Provide a boutique marketing firm with an unforgettable visual identity and key visual representing disruptive market positioning.",
+    "deliverables": [
+      "Agency Positioning Key Visual",
+      "Social Media Acquisition Ad Set",
+      "Brand Pitch Presentation Assets"
+    ],
+    "seoDescription": "Brand strategy key visual and advertising art direction for Morphiaas Digital by Kuldeep Malviya.",
+    "shortDescription": "High-impact agency campaign articulating why blending into competitor noise is costly, anchored by a vivid chromatic chameleon."
+  },
+  {
+    "slug": "thegrafx-brand-systems",
+    "tags": [
+      "Swiss Design",
+      "Typography",
+      "Minimalism",
+      "Modernism"
+    ],
+    "year": "2024",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-design-builds-brands.jpg",
+    "facts": [
+      {
+        "label": "Modular Swiss grid",
+        "value": "12-Column"
+      },
+      {
+        "label": "Geometric precision",
+        "value": "Bauhaus"
+      },
+      {
+        "label": "Publication suite",
+        "value": "Editorial"
+      }
+    ],
+    "order": 9,
+    "title": "Thegrafx Studio",
+    "client": "Thegrafx Design Studio",
+    "status": "published",
+    "gallery": [
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-dieter-rams.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-warp-gradients.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-discern-poster.jpg"
+    ],
+    "outcome": "Adopted as the definitive design manifesto across studio publications and print exhibitions.",
+    "approach": "Constructed an asymmetric modular baseline grid featuring classic Eames seating, Bauhaus geometry, warm terracotta accents, and stark structural typography.",
+    "archived": false,
+    "category": "Graphic & Editorial Design",
+    "coverAlt": "Thegrafx Design That Builds Brands modernist layout with Eames chair",
+    "seoTitle": "Thegrafx Swiss Typography & Editorial — Kuldeep Malviya",
+    "services": [
+      "graphic-design",
+      "identity-systems"
+    ],
+    "subtitle": "Swiss Grid Typography & Modernist Layouts",
+    "challenge": "Formulate an exacting editorial design language paying homage to international typographic style, Dieter Rams functionalism, and mid-century aesthetic purity.",
+    "deliverables": [
+      "Swiss Baseline Grid System",
+      "Editorial Lookbook Posters",
+      "Minimalist Identity Guidelines"
+    ],
+    "seoDescription": "Swiss modernist grid systems, typography, and publication layout for Thegrafx by Kuldeep Malviya.",
+    "shortDescription": "Strict Swiss modernist grid architecture, bauhaus color accents, and functionalist furniture typography system."
+  },
+  {
+    "slug": "creative-agency-campaigns",
+    "tags": [
+      "Social Media",
+      "3D Metaphors",
+      "Ad Campaigns",
+      "Performance Marketing"
+    ],
+    "year": "2025",
+    "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/medialoop-ant-elephant.jpg",
+    "facts": [
+      {
+        "label": "Clients featured",
+        "value": "12+ Brands"
+      },
+      {
+        "label": "High engagement",
+        "value": "Thumb-Stop"
+      },
+      {
+        "label": "Performance focus",
+        "value": "Commercial"
+      }
+    ],
+    "order": 10,
+    "title": "Performance Agency Campaigns",
+    "client": "MediaLoop, KN DigiTech, Spice Route, Adverra, Artsy",
+    "status": "published",
+    "gallery": [
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kndigitech-thirsty-crow.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/spiceroute-astronaut.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/teemikemedia-tortoise.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/adverra-blue-pawn.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/artsy-packaging-wrench.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/brand-digitals-shark.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/marketing-go-sharpener.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cliply-fish-water.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/crea8iv-media-chain.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/vikapri-chess-robot.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/udeena-armchair.jpg",
+      "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/orobert-3d-character.jpg"
+    ],
+    "outcome": "Generated hundreds of thousands of organic impressions and transformed brand engagement across Instagram and LinkedIn.",
+    "approach": "Engineered unforgettable physical metaphors: tiny ant deadlifting an African elephant (MediaLoop), wrench bending the word \"Can't\" into \"Can\" (Artsy), astronaut working from space (Spice Route), and bold chess piece breakouts (Adverra).",
+    "archived": false,
+    "category": "Advertising & Social Campaigns",
+    "coverAlt": "MediaLoop Tech — Size Does Not Define Impact ant lifting elephant",
+    "seoTitle": "Commercial Advertising & Social Campaigns — Kuldeep Malviya",
+    "services": [
+      "graphic-design",
+      "creative-direction",
+      "digital-design"
+    ],
+    "subtitle": "Commercial Advertising & 3D Metaphor Suite",
+    "challenge": "Create an expansive roster of hyper-engaging visual campaigns for emerging tech and service brands requiring instant thumb-stopping social performance.",
+    "deliverables": [
+      "12+ Social Advertising Concepts",
+      "3D Metaphor Scene Construction",
+      "Multi-Platform Ad Copywriting",
+      "Conversion-Optimized Templates"
+    ],
+    "seoDescription": "Commercial social campaigns, advertising key visuals, and 3D metaphors by Kuldeep Malviya.",
+    "shortDescription": "Comprehensive portfolio of commercial social creatives, viral hooks, and high-conversion visual metaphors across tech, logistics, and digital services."
+  }
+];
+
+const MEDIA_SEED = [
+  {
+    "id": "med_a528260c9c7bfc5e",
+    "filename": "bmw-m-performance-cover.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-m-performance-cover.jpg",
+    "storagePath": "portfolio-media-v2/projects/bmw-m-performance-cover.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "BMW ///M Performance — Cover Artwork",
+    "collection": "BMW ///M Performance",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_fce5bd9f4bf25908",
+    "filename": "bmw-m4-spec.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-m4-spec.jpg",
+    "storagePath": "portfolio-media-v2/projects/bmw-m4-spec.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "BMW ///M Performance — Visual Artwork (bmw m4 spec)",
+    "collection": "BMW ///M Performance",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_056a143aafa1a88b",
+    "filename": "bmw-s1000rr-superbike.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-s1000rr-superbike.jpg",
+    "storagePath": "portfolio-media-v2/projects/bmw-s1000rr-superbike.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "BMW ///M Performance — Visual Artwork (bmw s1000rr superbike)",
+    "collection": "BMW ///M Performance",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_11de9191737ae81f",
+    "filename": "emeliex-peacock-cover.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-peacock-cover.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-peacock-cover.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Cover Artwork",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_50d40fd560be3a6d",
+    "filename": "emeliex-motivation-rooster.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-motivation-rooster.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-motivation-rooster.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex motivation rooster)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_76657ffdcef10b00",
+    "filename": "emeliex-confidence-cat.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-confidence-cat.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-confidence-cat.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex confidence cat)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_2bbf51213788e003",
+    "filename": "emeliex-outgrown-snake.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-outgrown-snake.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-outgrown-snake.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex outgrown snake)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_216bf68771ddd658",
+    "filename": "emeliex-carrying-donkey.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-carrying-donkey.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-carrying-donkey.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex carrying donkey)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_0129ee6f1347d0f8",
+    "filename": "emeliex-becoming-chrysalis.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-becoming-chrysalis.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-becoming-chrysalis.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex becoming chrysalis)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_3b3df0d9cf6dce5b",
+    "filename": "emeliex-door-opened.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-door-opened.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-door-opened.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex door opened)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_4b3f2b36913f1849",
+    "filename": "emeliex-multitasking-octopus.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-multitasking-octopus.jpg",
+    "storagePath": "portfolio-media-v2/projects/emeliex-multitasking-octopus.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Emeliex Studio Narratives — Visual Artwork (emeliex multitasking octopus)",
+    "collection": "Emeliex Studio Narratives",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_968439d84374c0e1",
+    "filename": "techvint-kingfisher.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-kingfisher.jpg",
+    "storagePath": "portfolio-media-v2/projects/techvint-kingfisher.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Techvint Digital — Cover Artwork",
+    "collection": "Techvint Digital",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_4edf8e4f4e1c352f",
+    "filename": "techvint-shark.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-shark.jpg",
+    "storagePath": "portfolio-media-v2/projects/techvint-shark.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Techvint Digital — Visual Artwork (techvint shark)",
+    "collection": "Techvint Digital",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_ddba6b718bd78634",
+    "filename": "techvint-octopus.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-octopus.jpg",
+    "storagePath": "portfolio-media-v2/projects/techvint-octopus.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Techvint Digital — Visual Artwork (techvint octopus)",
+    "collection": "Techvint Digital",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_5e29b9497920ac89",
+    "filename": "kross-kube-diamond.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kross-kube-diamond.jpg",
+    "storagePath": "portfolio-media-v2/projects/kross-kube-diamond.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Kross Kube — Attention Finds Value — Cover Artwork",
+    "collection": "Kross Kube — Attention Finds Value",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_07ab25a58d783e92",
+    "filename": "hit-final-farewell.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/hit-final-farewell.jpg",
+    "storagePath": "portfolio-media-v2/projects/hit-final-farewell.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Godrej HIT — \"Their Final Farewell\" — Cover Artwork",
+    "collection": "Godrej HIT — \"Their Final Farewell\"",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_4e08ca7e58f0873b",
+    "filename": "apsara-write-your-legacy.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/apsara-write-your-legacy.jpg",
+    "storagePath": "portfolio-media-v2/projects/apsara-write-your-legacy.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Apsara — \"Write Your Legacy\" — Cover Artwork",
+    "collection": "Apsara — \"Write Your Legacy\"",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_750459850586fb5f",
+    "filename": "cupido-jewelry-giraffe.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cupido-jewelry-giraffe.jpg",
+    "storagePath": "portfolio-media-v2/projects/cupido-jewelry-giraffe.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Cupido & High Jewellery — Cover Artwork",
+    "collection": "Cupido & High Jewellery",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_9643c4ce65c8c9d4",
+    "filename": "cupido-jewelry-goose.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cupido-jewelry-goose.jpg",
+    "storagePath": "portfolio-media-v2/projects/cupido-jewelry-goose.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Cupido & High Jewellery — Visual Artwork (cupido jewelry goose)",
+    "collection": "Cupido & High Jewellery",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_9698546752e7948c",
+    "filename": "morphiaas-chameleon.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/morphiaas-chameleon.jpg",
+    "storagePath": "portfolio-media-v2/projects/morphiaas-chameleon.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Morphiaas Digital Marketing — Cover Artwork",
+    "collection": "Morphiaas Digital Marketing",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_3cd2283b9eaa6ba5",
+    "filename": "thegrafx-design-builds-brands.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-design-builds-brands.jpg",
+    "storagePath": "portfolio-media-v2/projects/thegrafx-design-builds-brands.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Thegrafx Studio — Cover Artwork",
+    "collection": "Thegrafx Studio",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_d77ac5e415169426",
+    "filename": "thegrafx-dieter-rams.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-dieter-rams.jpg",
+    "storagePath": "portfolio-media-v2/projects/thegrafx-dieter-rams.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Thegrafx Studio — Visual Artwork (thegrafx dieter rams)",
+    "collection": "Thegrafx Studio",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_c9a84a8fc27ad9b9",
+    "filename": "thegrafx-warp-gradients.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-warp-gradients.jpg",
+    "storagePath": "portfolio-media-v2/projects/thegrafx-warp-gradients.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Thegrafx Studio — Visual Artwork (thegrafx warp gradients)",
+    "collection": "Thegrafx Studio",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_c733e19874a980e7",
+    "filename": "thegrafx-discern-poster.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-discern-poster.jpg",
+    "storagePath": "portfolio-media-v2/projects/thegrafx-discern-poster.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Thegrafx Studio — Visual Artwork (thegrafx discern poster)",
+    "collection": "Thegrafx Studio",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_bcec3b93f7f212e5",
+    "filename": "medialoop-ant-elephant.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/medialoop-ant-elephant.jpg",
+    "storagePath": "portfolio-media-v2/projects/medialoop-ant-elephant.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Cover Artwork",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_1886a8b0ac5257d7",
+    "filename": "kndigitech-thirsty-crow.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kndigitech-thirsty-crow.jpg",
+    "storagePath": "portfolio-media-v2/projects/kndigitech-thirsty-crow.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (kndigitech thirsty crow)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_bf830dbc660cd189",
+    "filename": "spiceroute-astronaut.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/spiceroute-astronaut.jpg",
+    "storagePath": "portfolio-media-v2/projects/spiceroute-astronaut.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (spiceroute astronaut)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_614caef15868c2b8",
+    "filename": "teemikemedia-tortoise.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/teemikemedia-tortoise.jpg",
+    "storagePath": "portfolio-media-v2/projects/teemikemedia-tortoise.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (teemikemedia tortoise)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_a0ea456b6f0c85af",
+    "filename": "adverra-blue-pawn.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/adverra-blue-pawn.jpg",
+    "storagePath": "portfolio-media-v2/projects/adverra-blue-pawn.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (adverra blue pawn)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_ca50d3cdbdda7a02",
+    "filename": "artsy-packaging-wrench.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/artsy-packaging-wrench.jpg",
+    "storagePath": "portfolio-media-v2/projects/artsy-packaging-wrench.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (artsy packaging wrench)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_0140fffd609d5999",
+    "filename": "brand-digitals-shark.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/brand-digitals-shark.jpg",
+    "storagePath": "portfolio-media-v2/projects/brand-digitals-shark.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (brand digitals shark)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_e5c6c3fa78f06ed0",
+    "filename": "marketing-go-sharpener.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/marketing-go-sharpener.jpg",
+    "storagePath": "portfolio-media-v2/projects/marketing-go-sharpener.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (marketing go sharpener)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_c5310ef324bd12a7",
+    "filename": "cliply-fish-water.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cliply-fish-water.jpg",
+    "storagePath": "portfolio-media-v2/projects/cliply-fish-water.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (cliply fish water)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_f04aa56ac8b8d396",
+    "filename": "crea8iv-media-chain.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/crea8iv-media-chain.jpg",
+    "storagePath": "portfolio-media-v2/projects/crea8iv-media-chain.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (crea8iv media chain)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_9147a32e2725008e",
+    "filename": "vikapri-chess-robot.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/vikapri-chess-robot.jpg",
+    "storagePath": "portfolio-media-v2/projects/vikapri-chess-robot.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (vikapri chess robot)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_689ec044fc344e09",
+    "filename": "udeena-armchair.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/udeena-armchair.jpg",
+    "storagePath": "portfolio-media-v2/projects/udeena-armchair.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (udeena armchair)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_911e77e2a79a63dc",
+    "filename": "orobert-3d-character.jpg",
+    "url": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/orobert-3d-character.jpg",
+    "storagePath": "portfolio-media-v2/projects/orobert-3d-character.jpg",
+    "mime": "image/jpeg",
+    "kind": "image",
+    "size": 150000,
+    "alt": "Performance Agency Campaigns — Visual Artwork (orobert 3d character)",
+    "collection": "Performance Agency Campaigns",
+    "playback": null,
+    "createdAt": "2026-11-30T10:00:00.000Z",
+    "updatedAt": "2026-11-30T10:00:00.000Z"
+  },
+  {
+    "id": "med_d0e77468-a2f6-47d6-8e48-f2d3413c1bf2",
+    "filename": "mwz4ncwg-f80521749d680a84.jpg",
+    "url": "/uploads/mwz4ncwg-f80521749d680a84.jpg",
+    "mime": "image/jpeg",
+    "size": 217679,
+    "alt": "",
+    "collection": "",
+    "createdAt": "2026-11-27T15:19:29.298Z",
+    "updatedAt": "2026-11-27T15:19:29.298Z"
+  },
+  {
+    "id": "med_075dc3fa-51f3-43bb-9d00-d3dd9e4a7167",
+    "filename": "mwz4mg9o-c59766115157e565.png",
+    "url": "/uploads/mwz4mg9o-c59766115157e565.png",
+    "mime": "image/png",
+    "size": 652915,
+    "alt": "",
+    "collection": "",
+    "createdAt": "2026-11-27T15:18:47.005Z",
+    "updatedAt": "2026-11-27T15:18:47.005Z"
   }
 ];
 
@@ -503,7 +1389,7 @@ function createDefaultDb() {
     comments: [],
     enquiries: [],
     tools: [],
-    media: [],
+    media: MEDIA_SEED.map((m) => ({ ...m })),
     content: defaultContent(),
     nav: defaultNav(),
     seo: defaultSeo(),
@@ -525,7 +1411,7 @@ const MIGRATIONS = [
       db.services = db.services || SERVICE_SEED;
       db.reviews = db.reviews || [];
       db.comments = db.comments || [];
-      db.media = db.media || [];
+      db.media = (db.media && db.media.length) ? db.media : MEDIA_SEED.map((m) => ({ ...m }));
       db.content = db.content || defaultContent();
       db.nav = db.nav || defaultNav();
       db.seo = db.seo || defaultSeo();
