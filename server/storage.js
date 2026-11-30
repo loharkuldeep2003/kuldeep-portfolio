@@ -102,31 +102,27 @@ async function createUpload({ adminId, mimeType, size, sdk: injectedSdk }) {
   if (provider === 'supabase') {
     const supa = getSupabaseConfig();
     const signEndpoint = new URL(`/storage/v1/object/upload/sign/${SUPABASE_BUCKET}/${storagePath}`, supa.baseUrl);
-    try {
-      const res = await fetch(signEndpoint, {
-        method: 'POST',
-        headers: {
-          apikey: supa.key,
-          ...(!supa.key.startsWith('sb_secret_') ? { Authorization: `Bearer ${supa.key}` } : {}),
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ expiresIn: 300 }),
-        signal: AbortSignal.timeout(10000)
-      });
-      if (res.ok) {
-        const data = await res.json();
-        let uploadPath = data.url || '';
-        if (!uploadPath.startsWith('/storage/v1')) {
-          uploadPath = '/storage/v1' + (uploadPath.startsWith('/') ? uploadPath : '/' + uploadPath);
-        }
-        const uploadUrl = new URL(uploadPath, supa.baseUrl).href;
-        return { id, path: storagePath, uploadUrl, mime: validated.mime, size: validated.size, kind: validated.kind, expiresAt };
-      }
-    } catch {}
-
-    // Fallback: direct Supabase Storage object URL with service key
-    const directUploadUrl = new URL(`/storage/v1/object/${SUPABASE_BUCKET}/${storagePath}`, supa.baseUrl).href;
-    return { id, path: storagePath, uploadUrl: directUploadUrl, mime: validated.mime, size: validated.size, kind: validated.kind, expiresAt };
+    const res = await fetch(signEndpoint, {
+      method: 'POST',
+      headers: {
+        apikey: supa.key,
+        ...(!supa.key.startsWith('sb_secret_') ? { Authorization: `Bearer ${supa.key}` } : {}),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ expiresIn: 300 }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw httpError(502, `Supabase storage upload sign error (${res.status}): ${errText}`);
+    }
+    const data = await res.json();
+    let uploadPath = data.url || '';
+    if (!uploadPath.startsWith('/storage/v1')) {
+      uploadPath = '/storage/v1' + (uploadPath.startsWith('/') ? uploadPath : '/' + uploadPath);
+    }
+    const uploadUrl = new URL(uploadPath, supa.baseUrl).href;
+    return { id, path: storagePath, uploadUrl, mime: validated.mime, size: validated.size, kind: validated.kind, expiresAt };
   }
 
   // 2. Vercel Blob Provider
@@ -154,6 +150,50 @@ async function createUpload({ adminId, mimeType, size, sdk: injectedSdk }) {
     validUntil: expiresAt
   });
   return { id, path: storagePath, uploadUrl: presignedUrl, mime: validated.mime, size: validated.size, kind: validated.kind, expiresAt };
+}
+
+async function uploadDirect({ adminId, mimeType, filename, buffer }) {
+  const validated = validateUpload({ mimeType, size: buffer.length });
+  if (!/^[A-Za-z0-9_-]+$/.test(String(adminId || ''))) {
+    throw httpError(422, 'The administrator reference is invalid.');
+  }
+
+  const provider = getProvider();
+  const id = crypto.randomUUID();
+  const storagePath = `${STORAGE_PREFIX}${adminId}/${id}.${validated.ext}`;
+
+  if (provider === 'supabase') {
+    const supa = getSupabaseConfig();
+    const uploadUrl = new URL(`/storage/v1/object/${SUPABASE_BUCKET}/${storagePath}`, supa.baseUrl);
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        apikey: supa.key,
+        ...(!supa.key.startsWith('sb_secret_') ? { Authorization: `Bearer ${supa.key}` } : {}),
+        'Content-Type': validated.mime
+      },
+      body: buffer,
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw httpError(502, `Failed to store file in Supabase: ${res.status} ${errText}`);
+    }
+    const publicUrl = `${supa.baseUrl.origin}/storage/v1/object/public/${SUPABASE_BUCKET}/${storagePath}`;
+    return { id, path: storagePath, url: publicUrl, mime: validated.mime, size: validated.size, kind: validated.kind };
+  }
+
+  if (provider === 'vercel') {
+    const { put, token } = blobSdk();
+    const blob = await put(storagePath, buffer, {
+      access: 'public',
+      contentType: validated.mime,
+      token
+    });
+    return { id, path: storagePath, url: blob.url, mime: validated.mime, size: validated.size, kind: validated.kind };
+  }
+
+  throw httpError(503, 'Cloud storage is not configured.');
 }
 
 async function verifyUpload({ adminId, path, id, mime, size, sdk: injectedSdk }) {
@@ -220,6 +260,6 @@ async function deleteObject(path) {
 }
 
 module.exports = {
-  createUpload, verifyUpload, deleteObject, validateUpload, isConfigured, getProvider,
+  createUpload, uploadDirect, verifyUpload, deleteObject, validateUpload, isConfigured, getProvider,
   IMAGE_TYPES, VIDEO_TYPES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_BLOB_STORE_BYTES, STORAGE_PREFIX, SUPABASE_BUCKET
 };

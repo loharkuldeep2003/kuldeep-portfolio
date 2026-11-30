@@ -191,10 +191,11 @@
   }
 
   async function uploadMediaFile(file, alt, collection = '', signal) {
+    const mime = file.type || (file.name.endsWith('.png') ? 'image/png' : file.name.endsWith('.webp') ? 'image/webp' : file.name.endsWith('.gif') ? 'image/gif' : 'image/jpeg');
     try {
       const upload = await api('/api/admin/media/upload-url', {
         method: 'POST',
-        body: JSON.stringify({ mimeType: file.type, size: file.size }),
+        body: JSON.stringify({ mimeType: mime, size: file.size }),
         signal
       });
       const response = await fetch(upload.uploadUrl, {
@@ -203,7 +204,7 @@
         body: file,
         signal
       });
-      if (!response.ok) throw new Error('The file could not be uploaded to cloud storage. Check storage usage and try again.');
+      if (!response.ok) throw new Error('Cloud storage rejected upload: ' + response.statusText);
       return await api('/api/admin/media/complete', {
         method: 'POST',
         body: JSON.stringify({
@@ -216,14 +217,24 @@
           collection
         })
       });
-    } catch (error) {
-      const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
-      if (!isLocal || error.status !== 503 || !file.type.startsWith('image/')) throw error;
-      if (file.size > 5 * 1024 * 1024) throw new Error('Local fallback supports images up to 5 MB. Configure Vercel Blob for persistent media uploads.');
-      return await api('/api/admin/media', {
-        method: 'POST',
-        body: JSON.stringify({ filename: file.name, dataUrl: await readFileAsDataUrl(file), alt, collection })
-      });
+    } catch (directErr) {
+      if (signal && signal.aborted) throw directErr;
+      console.warn('[uploadMediaFile] Direct upload failed, falling back to server upload:', directErr.message);
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        return await api('/api/admin/media/upload-direct', {
+          method: 'POST',
+          body: JSON.stringify({
+            filename: file.name,
+            dataUrl,
+            alt,
+            collection
+          }),
+          signal
+        });
+      } catch (fallbackErr) {
+        throw new Error(fallbackErr.message || directErr.message || 'Upload failed. Please try again.');
+      }
     }
   }
 

@@ -1647,6 +1647,41 @@ async function handleAdminApi(req, res, url) {
       expiresAt: upload.expiresAt
     });
   }
+  if (p === '/api/admin/media/upload-direct' && req.method === 'POST') {
+    const body = await readJson(req, 15 * 1024 * 1024);
+    if (!body.dataUrl || typeof body.dataUrl !== 'string') {
+      throw new HttpError(422, 'File data is required.');
+    }
+    const match = /^data:([^;,]+)?(?:;charset=[^;,]+)?;base64,(.*)$/s.exec(body.dataUrl);
+    if (!match) throw new HttpError(422, 'Invalid file encoding.');
+    const mime = (match[1] || 'application/octet-stream').toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    const uploaded = await mediaStorage.uploadDirect({
+      adminId: found.admin.id,
+      mimeType: mime,
+      filename: str(body.filename, 180),
+      buffer
+    });
+    const item = {
+      id: dbModule.uid('med_'),
+      filename: str(body.filename, 180) || `${uploaded.id}.${uploaded.mime.split('/')[1]}`,
+      url: uploaded.url,
+      storagePath: uploaded.path,
+      mime: uploaded.mime,
+      kind: uploaded.kind,
+      size: uploaded.size,
+      playback: uploaded.kind === 'video' ? normalizePlayback() : null,
+      alt: str(body.alt, 200),
+      collection: str(body.collection, 48),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    const db = dbModule.load();
+    db.media.unshift(item);
+    audit(found.admin.email, 'media.uploaded', 'media', item.id, `${item.kind}:${item.filename}`);
+    await dbModule.save();
+    return sendJson(res, 201, { media: item });
+  }
   if (p === '/api/admin/media/complete' && req.method === 'POST') {
     const body = await readJson(req, 16 * 1024);
     const verified = await mediaStorage.verifyUpload({
