@@ -857,9 +857,60 @@ function requireAdminOrThrow(req) {
   return found;
 }
 
+function ensureProjectMediaRegistered(db) {
+  if (!db || !Array.isArray(db.projects)) return false;
+  db.media = db.media || [];
+  const existingUrls = new Set(db.media.map((m) => m.url));
+  let added = 0;
+
+  db.projects.forEach((p) => {
+    const urls = [];
+    if (p.cover) urls.push({ url: p.cover, isCover: true });
+    (p.gallery || []).forEach((img, idx) => {
+      const url = typeof img === 'string' ? img : (img && img.url ? img.url : '');
+      if (url) urls.push({ url, isCover: false, index: idx + 1 });
+    });
+
+    urls.forEach((item) => {
+      if (!existingUrls.has(item.url)) {
+        existingUrls.add(item.url);
+        const filename = item.url.split('/').pop().split('?')[0];
+        const storagePath = item.url.includes('/storage/v1/object/public/portfolio-media/')
+          ? item.url.split('/storage/v1/object/public/portfolio-media/')[1]
+          : 'portfolio-media-v2/projects/' + filename;
+        const cleanName = filename.replace(/\.(jpg|jpeg|png|webp)$/i, '').replace(/[-_]/g, ' ');
+        const alt = item.isCover
+          ? `${p.title} — Cover Artwork`
+          : `${p.title} — Artwork (${cleanName})`;
+
+        db.media.push({
+          id: 'med_' + crypto.createHash('md5').update(item.url).digest('hex').substring(0, 16),
+          filename,
+          url: item.url,
+          storagePath,
+          mime: filename.endsWith('.png') ? 'image/png' : 'image/jpeg',
+          kind: 'image',
+          size: 150000,
+          alt,
+          collection: p.title,
+          playback: null,
+          createdAt: p.createdAt || new Date().toISOString(),
+          updatedAt: p.updatedAt || new Date().toISOString()
+        });
+        added++;
+      }
+    });
+  });
+
+  return added > 0;
+}
+
 function adminSnapshot(found) {
   const db = dbModule.load();
   auth.pruneExpired(db);
+  if (ensureProjectMediaRegistered(db)) {
+    dbModule.save().catch(() => {});
+  }
   const projects = sortByOrder(db.projects);
   const services = sortByOrder(db.services);
   return {
