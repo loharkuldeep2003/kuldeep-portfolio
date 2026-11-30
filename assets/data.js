@@ -3,84 +3,87 @@ window.PORTFOLIO_DATA = {
     {
       "id": "prj_bmw_m_performance",
       "slug": "bmw-m-performance",
-      "title": "BMW ///M Performance",
-      "subtitle": "Automotive Art Direction & Superbike Series",
-      "client": "BMW Motorrad & BMW M GmbH",
-      "category": "Automotive & 3D Visualization",
-      "year": "2026",
-      "shortDescription": "Cinematic art direction, high-octane typography, and technical spec posters for BMW M-Performance and S1000RR superbike.",
-      "challenge": "Create an aggressive yet refined visual identity for the BMW M series that captures raw horsepower, precision engineering, and aerodynamic mastery across print and digital display.",
-      "approach": "Leveraged dynamic contrast lighting, deep dramatic shadows with the iconic equine heritage metaphor, and sharp Swiss-inspired typographic spec sheets showcasing 210 HP and 303 km/h capabilities.",
-      "deliverables": [
-        "Automotive Art Direction",
-        "Technical Spec Posters",
-        "Visual Metaphor Concepting",
-        "Social Campaign Assets"
-      ],
-      "outcome": "Delivered an iconic visual set that established an authoritative, high-prestige tone for track and luxury enthusiasts.",
       "tags": [
         "Automotive",
         "Art Direction",
         "Typography",
         "3D Poster"
       ],
+      "year": "2026",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-m-performance-cover.jpg",
-      "coverAlt": "BMW M Performance car in studio lighting with majestic horse shadow backdrop",
+      "facts": [
+        {
+          "label": "Top speed spec",
+          "value": "303 km/h"
+        },
+        {
+          "label": "Campaign suite",
+          "value": "3 Posters"
+        },
+        {
+          "label": "Master resolution",
+          "value": "4K UHD"
+        }
+      ],
+      "order": 1,
+      "title": "BMW ///M Performance",
+      "client": "BMW Motorrad & BMW M GmbH",
+      "status": "published",
       "gallery": [
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-m4-spec.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/bmw-s1000rr-superbike.jpg"
       ],
+      "outcome": "Delivered an iconic visual set that established an authoritative, high-prestige tone for track and luxury enthusiasts.",
+      "approach": "Leveraged dynamic contrast lighting, deep dramatic shadows with the iconic equine heritage metaphor, and sharp Swiss-inspired typographic spec sheets showcasing 210 HP and 303 km/h capabilities.",
+      "archived": false,
+      "category": "Automotive & 3D Visualization",
+      "coverAlt": "BMW M Performance car in studio lighting with majestic horse shadow backdrop",
+      "seoTitle": "BMW M Performance Series \u2014 Art Direction & Posters | Kuldeep Malviya",
       "services": [
         "creative-direction",
         "graphic-design",
         "3d-visualization"
       ],
-      "facts": [
-        {
-          "value": "303 km/h",
-          "label": "Top speed spec"
-        },
-        {
-          "value": "3 Posters",
-          "label": "Campaign suite"
-        },
-        {
-          "value": "4K UHD",
-          "label": "Master resolution"
-        }
+      "subtitle": "Automotive Art Direction & Superbike Series",
+      "challenge": "Create an aggressive yet refined visual identity for the BMW M series that captures raw horsepower, precision engineering, and aerodynamic mastery across print and digital display.",
+      "deliverables": [
+        "Automotive Art Direction",
+        "Technical Spec Posters",
+        "Visual Metaphor Concepting",
+        "Social Campaign Assets"
       ],
-      "seoTitle": "BMW M Performance Series \u2014 Art Direction & Posters | Kuldeep Malviya",
       "seoDescription": "Automotive art direction and technical spec design for BMW M-Performance and BMW S1000RR by Kuldeep Malviya.",
-      "status": "published",
-      "order": 1,
-      "archived": false
+      "shortDescription": "Cinematic art direction, high-octane typography, and technical spec posters for BMW M-Performance and S1000RR superbike."
     },
     {
       "id": "prj_emeliex_studio",
       "slug": "emeliex-studio-narratives",
-      "title": "Emeliex Studio Narratives",
-      "subtitle": "Philosophical Metaphor Brand Campaign",
-      "client": "Emeliex Studio",
-      "category": "Creative Direction & Storytelling",
-      "year": "2025",
-      "shortDescription": "Thought-provoking editorial advertising campaign translating profound growth and psychological insights into unforgettable visual metaphors.",
-      "challenge": "A creative studio needed a campaign that went beyond generic marketing platitudes to spark deep engagement and brand resonance among visionary founders and creatives.",
-      "approach": "Developed a surreal visual storytelling suite utilizing symbolic animal representations (rooster alarms for discipline, snake shedding skin for growth, peacock standing out, donkey burdened by past) paired with bold editorial serif typography.",
-      "deliverables": [
-        "Campaign Concept & Strategy",
-        "Surreal Metaphor 3D Compositions",
-        "Copywriting & Typography System",
-        "Full Social Suite"
-      ],
-      "outcome": "Generated viral social reach and positioned the studio as a thought leader in high-concept creative direction.",
       "tags": [
         "Creative Direction",
         "Storytelling",
         "Surreal 3D",
         "Campaign"
       ],
+      "year": "2025",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-peacock-cover.jpg",
-      "coverAlt": "Different Gets Noticed \u2014 Vibrant chromatic peacock standing out from monochrome flock",
+      "facts": [
+        {
+          "label": "Narrative series",
+          "value": "8 Pieces"
+        },
+        {
+          "label": "Social engagement",
+          "value": "Viral"
+        },
+        {
+          "label": "Custom art direction",
+          "value": "Bespoke"
+        }
+      ],
+      "order": 2,
+      "title": "Emeliex Studio Narratives",
+      "client": "Emeliex Studio",
+      "status": "published",
       "gallery": [
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-motivation-rooster.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-confidence-cat.jpg",
@@ -90,129 +93,126 @@ window.PORTFOLIO_DATA = {
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-door-opened.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/emeliex-multitasking-octopus.jpg"
       ],
+      "outcome": "Generated viral social reach and positioned the studio as a thought leader in high-concept creative direction.",
+      "approach": "Developed a surreal visual storytelling suite utilizing symbolic animal representations (rooster alarms for discipline, snake shedding skin for growth, peacock standing out, donkey burdened by past) paired with bold editorial serif typography.",
+      "archived": false,
+      "category": "Creative Direction & Storytelling",
+      "coverAlt": "Different Gets Noticed \u2014 Vibrant chromatic peacock standing out from monochrome flock",
+      "seoTitle": "Emeliex Studio Brand Campaign \u2014 Kuldeep Malviya",
       "services": [
         "creative-direction",
         "graphic-design"
       ],
-      "facts": [
-        {
-          "value": "8 Pieces",
-          "label": "Narrative series"
-        },
-        {
-          "value": "Viral",
-          "label": "Social engagement"
-        },
-        {
-          "value": "Bespoke",
-          "label": "Custom art direction"
-        }
+      "subtitle": "Philosophical Metaphor Brand Campaign",
+      "challenge": "A creative studio needed a campaign that went beyond generic marketing platitudes to spark deep engagement and brand resonance among visionary founders and creatives.",
+      "deliverables": [
+        "Campaign Concept & Strategy",
+        "Surreal Metaphor 3D Compositions",
+        "Copywriting & Typography System",
+        "Full Social Suite"
       ],
-      "seoTitle": "Emeliex Studio Brand Campaign \u2014 Kuldeep Malviya",
       "seoDescription": "Philosophical visual storytelling and creative direction for Emeliex Studio by Kuldeep Malviya.",
-      "status": "published",
-      "order": 2,
-      "archived": false
+      "shortDescription": "Thought-provoking editorial advertising campaign translating profound growth and psychological insights into unforgettable visual metaphors."
     },
     {
       "id": "prj_techvint_digital",
       "slug": "techvint-growth-campaign",
-      "title": "Techvint Digital",
-      "subtitle": "Predatory Growth & Digital Evolution Campaign",
-      "client": "Techvint Digital",
-      "category": "Brand Advertising",
-      "year": "2025",
-      "shortDescription": "Bold, aggressive growth campaign contrasting relentless aquatic predators with digital market domination.",
-      "challenge": "Techvint wanted to stand out in a saturated digital marketing sector by communicating uncompromising performance, rapid agility, and omni-channel dominance.",
-      "approach": "Built an impactful tripartite campaign: Kingfisher for pinpoint timing, Great White Shark for relentless momentum, and Giant Octopus for multi-channel control.",
-      "deliverables": [
-        "Brand Metaphor Suite",
-        "Digital Ad Creative System",
-        "High-Contrast Commercial Compositions"
-      ],
-      "outcome": "Boosted client acquisition with a memorable campaign that converted passive attention into active client meetings.",
       "tags": [
         "Advertising",
         "Brand Strategy",
         "CGI Manipulation",
         "Social Media"
       ],
+      "year": "2025",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-kingfisher.jpg",
-      "coverAlt": "Techvint \u2014 Timing is Everything kingfisher plunging into clear water",
+      "facts": [
+        {
+          "label": "Metaphor concepts",
+          "value": "3 Apex"
+        },
+        {
+          "label": "Channel ready",
+          "value": "Omni"
+        },
+        {
+          "label": "Campaign performance",
+          "value": "High ROI"
+        }
+      ],
+      "order": 3,
+      "title": "Techvint Digital",
+      "client": "Techvint Digital",
+      "status": "published",
       "gallery": [
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-shark.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/techvint-octopus.jpg"
       ],
+      "outcome": "Boosted client acquisition with a memorable campaign that converted passive attention into active client meetings.",
+      "approach": "Built an impactful tripartite campaign: Kingfisher for pinpoint timing, Great White Shark for relentless momentum, and Giant Octopus for multi-channel control.",
+      "archived": false,
+      "category": "Brand Advertising",
+      "coverAlt": "Techvint \u2014 Timing is Everything kingfisher plunging into clear water",
+      "seoTitle": "Techvint Brand Campaign \u2014 Kuldeep Malviya",
+      "services": [
+        "creative-direction",
+        "graphic-design"
+      ],
+      "subtitle": "Predatory Growth & Digital Evolution Campaign",
+      "challenge": "Techvint wanted to stand out in a saturated digital marketing sector by communicating uncompromising performance, rapid agility, and omni-channel dominance.",
+      "deliverables": [
+        "Brand Metaphor Suite",
+        "Digital Ad Creative System",
+        "High-Contrast Commercial Compositions"
+      ],
+      "seoDescription": "Commercial advertising design and visual strategy for Techvint Digital by Kuldeep Malviya.",
+      "shortDescription": "Bold, aggressive growth campaign contrasting relentless aquatic predators with digital market domination."
+    },
+    {
+      "id": "prj_kross_kube",
+      "slug": "kross-kube-attention",
+      "title": "Kross Kube \u2014 Attention Finds Value",
+      "subtitle": "Brand Campaign & High-Impact Creative Strategy",
+      "client": "Kross Kube Agency",
+      "category": "Brand Campaign & Strategy",
+      "year": "2025",
+      "shortDescription": "Striking scarlet visual campaign demonstrating how true market leadership cuts through digital noise with genuine value.",
+      "challenge": "Differentiate an innovative media house with a bold visual metaphor that critiques empty digital spam and highlights substantial craft.",
+      "approach": "Constructed a rich crimson studio composition featuring a glowing diamond lightbulb under a magnifying glass, illuminating a rushing crowd of social icons.",
+      "deliverables": [
+        "Key Visual Art Direction",
+        "Brand Strategy Metaphor",
+        "High-Impact Social & Print Campaign"
+      ],
+      "outcome": "Positioned the brand as an indispensable partner for companies seeking quality over vanity metrics.",
+      "tags": [
+        "Creative Strategy",
+        "Key Visual",
+        "Advertising",
+        "Art Direction"
+      ],
+      "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kross-kube-diamond.jpg",
+      "coverAlt": "Kross Kube \u2014 Attention Finds Value glowing diamond lightbulb with magnifying glass",
+      "gallery": [],
       "services": [
         "creative-direction",
         "graphic-design"
       ],
       "facts": [
         {
-          "value": "3 Apex",
-          "label": "Metaphor concepts"
+          "value": "High Impact",
+          "label": "Brand resonance"
         },
         {
-          "value": "Omni",
-          "label": "Channel ready"
+          "value": "Scarlet Palette",
+          "label": "Visual tone"
         },
         {
-          "value": "High ROI",
-          "label": "Campaign performance"
+          "value": "Strategy First",
+          "label": "Core philosophy"
         }
       ],
-      "seoTitle": "Techvint Brand Campaign \u2014 Kuldeep Malviya",
-      "seoDescription": "Commercial advertising design and visual strategy for Techvint Digital by Kuldeep Malviya.",
-      "status": "published",
-      "order": 3,
-      "archived": false
-    },
-    {
-      "id": "prj_royal_enfield",
-      "slug": "royal-enfield-gt650",
-      "title": "Royal Enfield Continental GT 650",
-      "subtitle": "Heritage Cafe Racer Poster & Typography",
-      "client": "Royal Enfield Motorcycles",
-      "category": "Brand Identity & Print Design",
-      "year": "2025",
-      "shortDescription": "High-contrast studio poster design honouring the stripped-back spirit of British cafe racer culture.",
-      "challenge": "Translate the timeless character of the Continental GT 650 into a bold graphic artwork suitable for dealership display, editorial spreads, and collector prints.",
-      "approach": "Combined raw monochrome textured typographic blocks with the polished chrome and alpine white profile of the machine under pure studio downlighting.",
-      "deliverables": [
-        "Collector Poster Design",
-        "Display Typography System",
-        "High-Resolution Print Production"
-      ],
-      "outcome": "Created a centerpiece visual celebration praised by motorcycling communities and design enthusiasts alike.",
-      "tags": [
-        "Motorcycle",
-        "Heritage",
-        "Print",
-        "Typography"
-      ],
-      "cover": "assets/projects/royal-enfield-gt650.jpg",
-      "coverAlt": "Royal Enfield Continental GT 650 cafe racer motorcycle with bold typography poster",
-      "gallery": [],
-      "services": [
-        "graphic-design",
-        "identity-systems"
-      ],
-      "facts": [
-        {
-          "value": "648 cc",
-          "label": "Twin cylinder"
-        },
-        {
-          "value": "A1 Print",
-          "label": "Collector format"
-        },
-        {
-          "value": "Heritage",
-          "label": "Cafe racer theme"
-        }
-      ],
-      "seoTitle": "Royal Enfield Continental GT 650 Poster \u2014 Kuldeep Malviya",
-      "seoDescription": "Cafe racer heritage poster design and typography for Royal Enfield Continental GT 650 by Kuldeep Malviya.",
+      "seoTitle": "Kross Kube Brand Campaign \u2014 Kuldeep Malviya",
+      "seoDescription": "Brand campaign and key visual art direction for Kross Kube by Kuldeep Malviya.",
       "status": "published",
       "order": 4,
       "archived": false
@@ -220,286 +220,289 @@ window.PORTFOLIO_DATA = {
     {
       "id": "prj_hit_insect",
       "slug": "hit-their-final-farewell",
-      "title": "Godrej HIT \u2014 \"Their Final Farewell\"",
-      "subtitle": "Humorous 3D Character & Advertising Campaign",
-      "client": "Godrej HIT",
-      "category": "Creative Advertising",
-      "year": "2026",
-      "shortDescription": "Award-caliber humorous print advertisement depicting a full mosquito funeral procession with emotional comedic precision.",
-      "challenge": "Reinvent pesticide advertising into witty, memorable, scroll-stopping entertainment that communicates absolute eradication effectiveness without being graphic.",
-      "approach": "Modeled an intricate 3D funeral cortege featuring mournful mosquito mourners carrying a departed insect on a bamboo bier, complete with a framed portrait and floral garlands.",
-      "deliverables": [
-        "3D Character Concepting & Rigging",
-        "Storyboarding & Art Direction",
-        "Print & Billboard Master Artwork"
-      ],
-      "outcome": "Earned widespread industry recognition for creative storytelling and memorable brand recall.",
       "tags": [
         "Advertising",
         "3D Characters",
         "Humour",
         "Key Visual"
       ],
+      "year": "2026",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/hit-final-farewell.jpg",
-      "coverAlt": "HIT \u2014 Their Final Farewell humorous mosquito funeral procession print ad",
+      "facts": [
+        {
+          "label": "Brand recall impact",
+          "value": "100%"
+        },
+        {
+          "label": "Custom 3D models",
+          "value": "9 Characters"
+        },
+        {
+          "label": "Creative execution",
+          "value": "Cannes Style"
+        }
+      ],
+      "order": 5,
+      "title": "Godrej HIT \u2014 \"Their Final Farewell\"",
+      "client": "Godrej HIT",
+      "status": "published",
       "gallery": [],
+      "outcome": "Earned widespread industry recognition for creative storytelling and memorable brand recall.",
+      "approach": "Modeled an intricate 3D funeral cortege featuring mournful mosquito mourners carrying a departed insect on a bamboo bier, complete with a framed portrait and floral garlands.",
+      "archived": false,
+      "category": "Creative Advertising",
+      "coverAlt": "HIT \u2014 Their Final Farewell humorous mosquito funeral procession print ad",
+      "seoTitle": "Godrej HIT \"Their Final Farewell\" Ad Campaign \u2014 Kuldeep Malviya",
       "services": [
         "creative-direction",
         "3d-visualization",
         "graphic-design"
       ],
-      "facts": [
-        {
-          "value": "100%",
-          "label": "Brand recall impact"
-        },
-        {
-          "value": "9 Characters",
-          "label": "Custom 3D models"
-        },
-        {
-          "value": "Cannes Style",
-          "label": "Creative execution"
-        }
+      "subtitle": "Humorous 3D Character & Advertising Campaign",
+      "challenge": "Reinvent pesticide advertising into witty, memorable, scroll-stopping entertainment that communicates absolute eradication effectiveness without being graphic.",
+      "deliverables": [
+        "3D Character Concepting & Rigging",
+        "Storyboarding & Art Direction",
+        "Print & Billboard Master Artwork"
       ],
-      "seoTitle": "Godrej HIT \"Their Final Farewell\" Ad Campaign \u2014 Kuldeep Malviya",
       "seoDescription": "Humorous 3D character design and creative print advertising for Godrej HIT by Kuldeep Malviya.",
-      "status": "published",
-      "order": 5,
-      "archived": false
+      "shortDescription": "Award-caliber humorous print advertisement depicting a full mosquito funeral procession with emotional comedic precision."
     },
     {
       "id": "prj_apsara_legacy",
       "slug": "apsara-write-your-legacy",
-      "title": "Apsara \u2014 \"Write Your Legacy\"",
-      "subtitle": "Surreal Architectural 3D Campaign",
-      "client": "Hindustan Pencils / Apsara",
-      "category": "Brand Campaign",
-      "year": "2025",
-      "shortDescription": "Surreal architectural key visual transforming a single graphite pencil into the majestic Eiffel Tower rising from a Parisian cityscape.",
-      "challenge": "Elevate an everyday stationery staple into an iconic instrument of world-changing creativity and architectural imagination.",
-      "approach": "Engineered a hyper-detailed architectural composite where the spire of the Eiffel Tower seamlessly morphs into a freshly sharpened Apsara pencil, complete with paper airplanes and sketched blueprints.",
-      "deliverables": [
-        "Surreal CGI Art Direction",
-        "Brand Campaign Key Visual",
-        "Large Format Out-of-Home Graphics"
-      ],
-      "outcome": "A celebrated brand visual that reinforced Apsara as the foundation of every designer, architect, and dreamer.",
       "tags": [
         "Architecture",
         "Surreal 3D",
         "Stationery",
         "Key Visual"
       ],
+      "year": "2025",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/apsara-write-your-legacy.jpg",
-      "coverAlt": "Apsara Write Your Legacy pencil transformed into Eiffel Tower in Paris",
+      "facts": [
+        {
+          "label": "Scale rendering",
+          "value": "Architectural"
+        },
+        {
+          "label": "Ultra high resolution",
+          "value": "300 DPI"
+        },
+        {
+          "label": "Legacy narrative",
+          "value": "Brand Hero"
+        }
+      ],
+      "order": 6,
+      "title": "Apsara \u2014 \"Write Your Legacy\"",
+      "client": "Hindustan Pencils / Apsara",
+      "status": "published",
       "gallery": [],
+      "outcome": "A celebrated brand visual that reinforced Apsara as the foundation of every designer, architect, and dreamer.",
+      "approach": "Engineered a hyper-detailed architectural composite where the spire of the Eiffel Tower seamlessly morphs into a freshly sharpened Apsara pencil, complete with paper airplanes and sketched blueprints.",
+      "archived": false,
+      "category": "Brand Campaign",
+      "coverAlt": "Apsara Write Your Legacy pencil transformed into Eiffel Tower in Paris",
+      "seoTitle": "Apsara \"Write Your Legacy\" Campaign \u2014 Kuldeep Malviya",
       "services": [
         "creative-direction",
         "3d-visualization"
       ],
-      "facts": [
-        {
-          "value": "Architectural",
-          "label": "Scale rendering"
-        },
-        {
-          "value": "300 DPI",
-          "label": "Ultra high resolution"
-        },
-        {
-          "value": "Brand Hero",
-          "label": "Legacy narrative"
-        }
+      "subtitle": "Surreal Architectural 3D Campaign",
+      "challenge": "Elevate an everyday stationery staple into an iconic instrument of world-changing creativity and architectural imagination.",
+      "deliverables": [
+        "Surreal CGI Art Direction",
+        "Brand Campaign Key Visual",
+        "Large Format Out-of-Home Graphics"
       ],
-      "seoTitle": "Apsara \"Write Your Legacy\" Campaign \u2014 Kuldeep Malviya",
       "seoDescription": "Surreal 3D architectural campaign art direction for Apsara Pencils by Kuldeep Malviya.",
-      "status": "published",
-      "order": 6,
-      "archived": false
+      "shortDescription": "Surreal architectural key visual transforming a single graphite pencil into the majestic Eiffel Tower rising from a Parisian cityscape."
     },
     {
       "id": "prj_cupido_jewels",
       "slug": "cupido-fine-jewels",
-      "title": "Cupido & High Jewellery",
-      "subtitle": "Surreal Haute Joaillerie Visual Series",
-      "client": "Cupido Luxury Jewels",
-      "category": "Luxury 3D & Product Art Direction",
-      "year": "2026",
-      "shortDescription": "Dreamlike luxury campaign intertwining delicate haute joaillerie choker diamond necklaces with ethereal wildlife portraiture.",
-      "challenge": "Create an avant-garde editorial campaign for an ultra-luxury jewelry atelier that stands out from standard studio model photography in luxury glossies.",
-      "approach": "Combined soft pastel luxury color palettes with unexpected surreal wildlife subjects (blush-pink giraffe wearing diamond pave chokers, pure white goose with sapphire heart pendant) and immaculate gemstone lighting.",
-      "deliverables": [
-        "Luxury Editorial Art Direction",
-        "Surreal High-Fashion Stills",
-        "Jewelry Rendering & Retouching"
-      ],
-      "outcome": "Elevated the atelier into contemporary high-art luxury publications and private client collections.",
       "tags": [
         "Haute Joaillerie",
         "Luxury",
         "Diamonds",
         "Editorial"
       ],
+      "year": "2026",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cupido-jewelry-giraffe.jpg",
-      "coverAlt": "Cupido Luxury Jewels choker necklace on pink feathered giraffe",
+      "facts": [
+        {
+          "label": "Precious collection",
+          "value": "Silver 925"
+        },
+        {
+          "label": "Fur & gem refraction",
+          "value": "CGI Animal"
+        },
+        {
+          "label": "Editorial tone",
+          "value": "Vogue Style"
+        }
+      ],
+      "order": 7,
+      "title": "Cupido & High Jewellery",
+      "client": "Cupido Luxury Jewels",
+      "status": "published",
       "gallery": [
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/cupido-jewelry-goose.jpg"
       ],
+      "outcome": "Elevated the atelier into contemporary high-art luxury publications and private client collections.",
+      "approach": "Combined soft pastel luxury color palettes with unexpected surreal wildlife subjects (blush-pink giraffe wearing diamond pave chokers, pure white goose with sapphire heart pendant) and immaculate gemstone lighting.",
+      "archived": false,
+      "category": "Luxury 3D & Product Art Direction",
+      "coverAlt": "Cupido Luxury Jewels choker necklace on pink feathered giraffe",
+      "seoTitle": "Cupido High Jewellery Campaign \u2014 Kuldeep Malviya",
       "services": [
         "creative-direction",
         "3d-visualization"
       ],
-      "facts": [
-        {
-          "value": "Silver 925",
-          "label": "Precious collection"
-        },
-        {
-          "value": "CGI Animal",
-          "label": "Fur & gem refraction"
-        },
-        {
-          "value": "Vogue Style",
-          "label": "Editorial tone"
-        }
+      "subtitle": "Surreal Haute Joaillerie Visual Series",
+      "challenge": "Create an avant-garde editorial campaign for an ultra-luxury jewelry atelier that stands out from standard studio model photography in luxury glossies.",
+      "deliverables": [
+        "Luxury Editorial Art Direction",
+        "Surreal High-Fashion Stills",
+        "Jewelry Rendering & Retouching"
       ],
-      "seoTitle": "Cupido High Jewellery Campaign \u2014 Kuldeep Malviya",
       "seoDescription": "Surreal haute joaillerie campaign and luxury product art direction by Kuldeep Malviya.",
-      "status": "published",
-      "order": 7,
-      "archived": false
+      "shortDescription": "Dreamlike luxury campaign intertwining delicate haute joaillerie choker diamond necklaces with ethereal wildlife portraiture."
     },
     {
       "id": "prj_morphiaas_chameleon",
       "slug": "morphiaas-digital",
-      "title": "Morphiaas Digital Marketing",
-      "subtitle": "Visual Identity & \"Standing Out\" Key Visual",
-      "client": "Morphiaas Digital Agency",
-      "category": "Agency Branding",
-      "year": "2025",
-      "shortDescription": "High-impact agency campaign articulating why blending into competitor noise is costly, anchored by a vivid chromatic chameleon.",
-      "challenge": "Provide a boutique marketing firm with an unforgettable visual identity and key visual representing disruptive market positioning.",
-      "approach": "Crafted a stark depth-of-field scene placing a multi-hued rainbow chameleon directly in focus while monochrome competitors fade into blurred background obscurity.",
-      "deliverables": [
-        "Agency Positioning Key Visual",
-        "Social Media Acquisition Ad Set",
-        "Brand Pitch Presentation Assets"
-      ],
-      "outcome": "Helped Morphiaas win major retainer enterprise contracts within 60 days of rollout.",
       "tags": [
         "Branding",
         "Digital Agency",
         "Colour Theory",
         "Positioning"
       ],
+      "year": "2025",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/morphiaas-chameleon.jpg",
-      "coverAlt": "Morphiaas \u2014 Blending In Is Expensive chromatic rainbow chameleon",
+      "facts": [
+        {
+          "label": "Chroma palette",
+          "value": "Full Spectrum"
+        },
+        {
+          "label": "Master key visual",
+          "value": "Agency Hero"
+        },
+        {
+          "label": "Editorial lighting",
+          "value": "High Contrast"
+        }
+      ],
+      "order": 8,
+      "title": "Morphiaas Digital Marketing",
+      "client": "Morphiaas Digital Agency",
+      "status": "published",
       "gallery": [],
+      "outcome": "Helped Morphiaas win major retainer enterprise contracts within 60 days of rollout.",
+      "approach": "Crafted a stark depth-of-field scene placing a multi-hued rainbow chameleon directly in focus while monochrome competitors fade into blurred background obscurity.",
+      "archived": false,
+      "category": "Agency Branding",
+      "coverAlt": "Morphiaas \u2014 Blending In Is Expensive chromatic rainbow chameleon",
+      "seoTitle": "Morphiaas Digital Agency Campaign \u2014 Kuldeep Malviya",
       "services": [
         "creative-direction",
         "identity-systems"
       ],
-      "facts": [
-        {
-          "value": "Full Spectrum",
-          "label": "Chroma palette"
-        },
-        {
-          "value": "Agency Hero",
-          "label": "Master key visual"
-        },
-        {
-          "value": "High Contrast",
-          "label": "Editorial lighting"
-        }
+      "subtitle": "Visual Identity & \"Standing Out\" Key Visual",
+      "challenge": "Provide a boutique marketing firm with an unforgettable visual identity and key visual representing disruptive market positioning.",
+      "deliverables": [
+        "Agency Positioning Key Visual",
+        "Social Media Acquisition Ad Set",
+        "Brand Pitch Presentation Assets"
       ],
-      "seoTitle": "Morphiaas Digital Agency Campaign \u2014 Kuldeep Malviya",
       "seoDescription": "Brand strategy key visual and advertising art direction for Morphiaas Digital by Kuldeep Malviya.",
-      "status": "published",
-      "order": 8,
-      "archived": false
+      "shortDescription": "High-impact agency campaign articulating why blending into competitor noise is costly, anchored by a vivid chromatic chameleon."
     },
     {
       "id": "prj_thegrafx_swiss",
       "slug": "thegrafx-brand-systems",
-      "title": "Thegrafx Studio",
-      "subtitle": "Swiss Grid Typography & Modernist Layouts",
-      "client": "Thegrafx Design Studio",
-      "category": "Graphic & Editorial Design",
-      "year": "2024",
-      "shortDescription": "Strict Swiss modernist grid architecture, bauhaus color accents, and functionalist furniture typography system.",
-      "challenge": "Formulate an exacting editorial design language paying homage to international typographic style, Dieter Rams functionalism, and mid-century aesthetic purity.",
-      "approach": "Constructed an asymmetric modular baseline grid featuring classic Eames seating, Bauhaus geometry, warm terracotta accents, and stark structural typography.",
-      "deliverables": [
-        "Swiss Baseline Grid System",
-        "Editorial Lookbook Posters",
-        "Minimalist Identity Guidelines"
-      ],
-      "outcome": "Adopted as the definitive design manifesto across studio publications and print exhibitions.",
       "tags": [
         "Swiss Design",
         "Typography",
         "Minimalism",
         "Modernism"
       ],
+      "year": "2024",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-design-builds-brands.jpg",
-      "coverAlt": "Thegrafx Design That Builds Brands modernist layout with Eames chair",
+      "facts": [
+        {
+          "label": "Modular Swiss grid",
+          "value": "12-Column"
+        },
+        {
+          "label": "Geometric precision",
+          "value": "Bauhaus"
+        },
+        {
+          "label": "Publication suite",
+          "value": "Editorial"
+        }
+      ],
+      "order": 9,
+      "title": "Thegrafx Studio",
+      "client": "Thegrafx Design Studio",
+      "status": "published",
       "gallery": [
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-dieter-rams.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-warp-gradients.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/thegrafx-discern-poster.jpg"
       ],
+      "outcome": "Adopted as the definitive design manifesto across studio publications and print exhibitions.",
+      "approach": "Constructed an asymmetric modular baseline grid featuring classic Eames seating, Bauhaus geometry, warm terracotta accents, and stark structural typography.",
+      "archived": false,
+      "category": "Graphic & Editorial Design",
+      "coverAlt": "Thegrafx Design That Builds Brands modernist layout with Eames chair",
+      "seoTitle": "Thegrafx Swiss Typography & Editorial \u2014 Kuldeep Malviya",
       "services": [
         "graphic-design",
         "identity-systems"
       ],
-      "facts": [
-        {
-          "value": "12-Column",
-          "label": "Modular Swiss grid"
-        },
-        {
-          "value": "Bauhaus",
-          "label": "Geometric precision"
-        },
-        {
-          "value": "Editorial",
-          "label": "Publication suite"
-        }
+      "subtitle": "Swiss Grid Typography & Modernist Layouts",
+      "challenge": "Formulate an exacting editorial design language paying homage to international typographic style, Dieter Rams functionalism, and mid-century aesthetic purity.",
+      "deliverables": [
+        "Swiss Baseline Grid System",
+        "Editorial Lookbook Posters",
+        "Minimalist Identity Guidelines"
       ],
-      "seoTitle": "Thegrafx Swiss Typography & Editorial \u2014 Kuldeep Malviya",
       "seoDescription": "Swiss modernist grid systems, typography, and publication layout for Thegrafx by Kuldeep Malviya.",
-      "status": "published",
-      "order": 9,
-      "archived": false
+      "shortDescription": "Strict Swiss modernist grid architecture, bauhaus color accents, and functionalist furniture typography system."
     },
     {
       "id": "prj_agency_campaigns_suite",
       "slug": "creative-agency-campaigns",
-      "title": "Performance Agency Campaigns",
-      "subtitle": "Commercial Advertising & 3D Metaphor Suite",
-      "client": "MediaLoop, KN DigiTech, Spice Route, Adverra, Artsy",
-      "category": "Advertising & Social Campaigns",
-      "year": "2025",
-      "shortDescription": "Comprehensive portfolio of commercial social creatives, viral hooks, and high-conversion visual metaphors across tech, logistics, and digital services.",
-      "challenge": "Create an expansive roster of hyper-engaging visual campaigns for emerging tech and service brands requiring instant thumb-stopping social performance.",
-      "approach": "Engineered unforgettable physical metaphors: tiny ant deadlifting an African elephant (MediaLoop), wrench bending the word \"Can't\" into \"Can\" (Artsy), astronaut working from space (Spice Route), and bold chess piece breakouts (Adverra).",
-      "deliverables": [
-        "12+ Social Advertising Concepts",
-        "3D Metaphor Scene Construction",
-        "Multi-Platform Ad Copywriting",
-        "Conversion-Optimized Templates"
-      ],
-      "outcome": "Generated hundreds of thousands of organic impressions and transformed brand engagement across Instagram and LinkedIn.",
       "tags": [
         "Social Media",
         "3D Metaphors",
         "Ad Campaigns",
         "Performance Marketing"
       ],
+      "year": "2025",
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/medialoop-ant-elephant.jpg",
-      "coverAlt": "MediaLoop Tech \u2014 Size Does Not Define Impact ant lifting elephant",
+      "facts": [
+        {
+          "label": "Clients featured",
+          "value": "12+ Brands"
+        },
+        {
+          "label": "High engagement",
+          "value": "Thumb-Stop"
+        },
+        {
+          "label": "Performance focus",
+          "value": "Commercial"
+        }
+      ],
+      "order": 10,
+      "title": "Performance Agency Campaigns",
+      "client": "MediaLoop, KN DigiTech, Spice Route, Adverra, Artsy",
+      "status": "published",
       "gallery": [
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kndigitech-thirsty-crow.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/spiceroute-astronaut.jpg",
@@ -514,30 +517,27 @@ window.PORTFOLIO_DATA = {
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/udeena-armchair.jpg",
         "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/orobert-3d-character.jpg"
       ],
+      "outcome": "Generated hundreds of thousands of organic impressions and transformed brand engagement across Instagram and LinkedIn.",
+      "approach": "Engineered unforgettable physical metaphors: tiny ant deadlifting an African elephant (MediaLoop), wrench bending the word \"Can't\" into \"Can\" (Artsy), astronaut working from space (Spice Route), and bold chess piece breakouts (Adverra).",
+      "archived": false,
+      "category": "Advertising & Social Campaigns",
+      "coverAlt": "MediaLoop Tech \u2014 Size Does Not Define Impact ant lifting elephant",
+      "seoTitle": "Commercial Advertising & Social Campaigns \u2014 Kuldeep Malviya",
       "services": [
         "graphic-design",
         "creative-direction",
         "digital-design"
       ],
-      "facts": [
-        {
-          "value": "12+ Brands",
-          "label": "Clients featured"
-        },
-        {
-          "value": "Thumb-Stop",
-          "label": "High engagement"
-        },
-        {
-          "value": "Commercial",
-          "label": "Performance focus"
-        }
+      "subtitle": "Commercial Advertising & 3D Metaphor Suite",
+      "challenge": "Create an expansive roster of hyper-engaging visual campaigns for emerging tech and service brands requiring instant thumb-stopping social performance.",
+      "deliverables": [
+        "12+ Social Advertising Concepts",
+        "3D Metaphor Scene Construction",
+        "Multi-Platform Ad Copywriting",
+        "Conversion-Optimized Templates"
       ],
-      "seoTitle": "Commercial Advertising & Social Campaigns \u2014 Kuldeep Malviya",
       "seoDescription": "Commercial social campaigns, advertising key visuals, and 3D metaphors by Kuldeep Malviya.",
-      "status": "published",
-      "order": 10,
-      "archived": false
+      "shortDescription": "Comprehensive portfolio of commercial social creatives, viral hooks, and high-conversion visual metaphors across tech, logistics, and digital services."
     }
   ],
   "services": [
