@@ -33,6 +33,9 @@
     caption.setAttribute('aria-live', 'polite');
     controls.append(previous, caption, next);
     controls.hidden = items.length < 2;
+    if (items.length < 2) {
+      controls.style.display = 'none';
+    }
     controls.setAttribute('aria-label', 'Project image navigation');
     let current = 0;
     const show = delta => {

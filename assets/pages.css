@@ -674,81 +674,105 @@
 .page-nav { flex-wrap: wrap; }
 .contact-form input, .contact-form textarea, .contact-form select { min-width: 0; max-width: 100%; }
 
-/* Full-width Hero Artwork Showcase — Actual Uncropped Aspect Ratio */
+/* Hero Artwork Showcase — Natural Presentation & Aspect Ratio */
 .case-hero-showcase {
   width: 100%;
-  margin: 0 0 clamp(40px, 6vw, 68px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--glass-soft);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  overflow: hidden;
-  box-shadow: 0 30px 80px -25px rgba(0, 0, 0, 0.85);
+  margin: 0 0 clamp(36px, 5vw, 64px);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 .case-hero-showcase .art-carousel {
   width: 100%;
   max-width: 100%;
-  margin: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .case-hero-showcase .art-stage {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
-  min-height: 400px;
-  max-height: 88vh;
+  min-height: 0;
+  max-height: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, rgba(201, 255, 32, 0.04) 0%, transparent 70%);
-  padding: clamp(18px, 3.5vw, 44px);
+  background: transparent;
+  padding: 0;
+  margin: 0 auto;
 }
 .case-hero-showcase .art-stage :is(img, video) {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 82vh;
+  max-height: 85vh;
   object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.9);
+  border-radius: 14px;
+  box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(207, 235, 223, 0.12);
   display: block;
   margin: 0 auto;
 }
-.case-hero-showcase .art-controls {
-  padding: 14px 24px;
-  display: flex;
+.case-hero-showcase .art-controls[hidden],
+.art-controls[hidden] {
+  display: none !important;
+}
+.case-hero-showcase .art-controls:not([hidden]) {
+  position: static;
+  margin: 22px auto 0;
+  padding: 6px 16px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  background: rgba(7, 16, 20, 0.75);
-  border-top: 1px solid var(--line);
+  gap: 14px;
+  border-radius: 999px;
+  background: rgba(14, 25, 28, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(207, 235, 223, 0.16);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
 }
 .case-hero-showcase .art-controls button {
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  min-height: 42px;
+  position: static;
+  transform: none;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--white);
-  font-size: 26px;
+  font-size: 20px;
+  line-height: 1;
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: all 0.25s ease;
+  pointer-events: auto;
+  transition: all 0.2s ease;
 }
 .case-hero-showcase .art-controls button:hover {
   background: var(--lime);
   color: #071014;
   border-color: var(--lime);
+  transform: scale(1.08);
 }
 .case-hero-showcase .art-count {
+  position: static;
+  transform: none;
   font-family: 'DM Mono', monospace;
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
-  padding: 6px 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 20px;
+  background: transparent;
+  padding: 0 6px;
+  letter-spacing: 0.08em;
 }
 
 /* Story & Strategic Narrative Layout */
@@ -846,10 +870,10 @@
 
 @media (max-width: 900px) {
   .case-story-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .case-hero-showcase .art-stage, .case-hero-showcase .art-stage :is(img, video) { max-height: 75vh; }
+  .case-hero-showcase .art-stage :is(img, video) { max-height: 75vh; }
   .case-artworks-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
   .case-story-layout { gap: 22px; }
-  .case-hero-showcase .art-stage, .case-hero-showcase .art-stage :is(img, video) { max-height: 65vh; min-height: 280px; padding: 12px; }
+  .case-hero-showcase .art-stage :is(img, video) { max-height: 65vh; }
 }
