@@ -924,7 +924,7 @@
     const tab = TABS.find((item) => item.id === state.tab) || TABS[0];
     try { localStorage.setItem('km-admin-tab', tab.id); } catch {}
     dashView.dataset.activeTab = tab.id;
-    dashView.classList.toggle('is-project-detail', tab.id === 'projects' && Boolean(state.projectDetailId));
+    dashView.classList.toggle('is-project-detail', tab.id === 'projects' && Boolean(state.projectDetailId || state.projectId));
     dashTitle.textContent = tab.label;
     dashKicker.textContent = tab.kicker;
     dashContent.textContent = '';
@@ -1563,6 +1563,70 @@
 
   /* ------------------------------- projects ------------------------------- */
 
+  function projectViewsCount(slug) {
+    const report = state.analyticsReport || state.data?.analyticsReport;
+    const fromReport = (report?.advanced?.projectStats || []).find((p) => p.slug === slug);
+    if (fromReport) return fromReport.views || 0;
+    const top = (state.data?.analytics?.topProjects || []).find((p) => p.slug === slug);
+    return top ? (top.views || 0) : 0;
+  }
+
+  function renderProjectStatusPill(project) {
+    const label = project.archived ? 'Archived' : (project.status === 'published' ? 'Published' : 'Draft');
+    const mod = project.archived ? 'is-archived' : (project.status === 'published' ? 'is-published' : 'is-draft');
+    return h('span', { class: `prj-status-pill ${mod}`, text: label });
+  }
+
+  function renderCoverMediaThumb(url, alt, isVideoHint = false) {
+    if (!url) return h('span', { class: 'project-cover-fallback', text: 'KM' });
+    const found = (state.data.media || []).find((m) => m.url === url);
+    if (isVideoHint || isVideoAsset(url, found)) {
+      const vid = h('video', { src: adminMediaUrl(url), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' });
+      vid.muted = true;
+      return vid;
+    }
+    const img = h('img', { src: adminMediaUrl(url), alt: alt || '', loading: 'lazy' });
+    img.addEventListener('error', () => { img.replaceWith(h('span', { class: 'project-cover-fallback', text: 'No image' })); }, { once: true });
+    return img;
+  }
+
+  function buildProjectActionMenu(project) {
+    const wrap = h('div', { class: 'prj-menu-wrap' });
+    const btn = h('button', { class: 'prj-menu-btn', type: 'button', 'aria-label': `Actions for ${project.title}`, text: '⋯' });
+    const pop = h('div', { class: 'prj-menu-pop', hidden: true });
+    const close = () => { pop.hidden = true; };
+
+    pop.append(
+      h('button', { type: 'button', text: 'View Details', onclick: () => { close(); state.projectId = null; state.projectDetailId = project.id; state.projectDetailSection = 'comments'; renderTab(); } }),
+      h('button', { type: 'button', text: 'Edit Project', onclick: () => { close(); state.projectDetailId = null; state.projectId = project.id; renderTab(); } }),
+      (project.archived || project.status !== 'published')
+        ? h('button', { type: 'button', text: 'Publish', onclick: () => { close(); quickSetProjectStatus(project, 'published', false); } })
+        : null,
+      (project.archived || project.status !== 'draft')
+        ? h('button', { type: 'button', text: 'Move to Draft', onclick: () => { close(); quickSetProjectStatus(project, 'draft', false); } })
+        : null,
+      h('a', { href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview ↗', onclick: close }),
+      h('button', { type: 'button', text: 'Duplicate', onclick: () => { close(); duplicateProject(project); } }),
+      project.archived
+        ? h('button', { type: 'button', text: 'Restore', onclick: () => { close(); restoreProject(project); } })
+        : h('button', { type: 'button', text: 'Archive', onclick: () => { close(); archiveProject(project); } }),
+      h('button', { class: 'is-danger', type: 'button', text: 'Delete Permanently', onclick: () => { close(); deleteProject(project); } })
+    );
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = pop.hidden;
+      document.querySelectorAll('.prj-menu-pop').forEach((other) => { other.hidden = true; });
+      pop.hidden = !willOpen;
+    });
+    document.addEventListener('click', (e) => {
+      if (!pop.hidden && !wrap.contains(e.target)) close();
+    });
+
+    wrap.append(btn, pop);
+    return wrap;
+  }
+
   function renderProjects() {
     const projects = state.data.projects;
     const editing = state.projectId ? projects.find((p) => p.id === state.projectId) : null;
@@ -1577,20 +1641,49 @@
       return;
     }
 
-    const search = input('projectSearch', state.projectSearch, { type: 'search', placeholder: 'Search title, client or slug…', 'aria-label': 'Search projects' });
+    const search = input('projectSearch', state.projectSearch, { type: 'search', placeholder: 'Search projects…', 'aria-label': 'Search projects' });
     const status = select('projectStatus', state.projectStatus, [
-      { value: 'all', label: 'All statuses' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }, { value: 'archived', label: 'Archived' }
+      { value: 'all', label: 'All Statuses' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }, { value: 'archived', label: 'Archived' }
     ]);
     const categories = [...new Set(projects.map((project) => project.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const category = select('projectCategory', state.projectCategory, [
-      { value: 'all', label: 'All categories' }, ...categories.map((value) => ({ value, label: value }))
+      { value: 'all', label: 'All Categories' }, ...categories.map((value) => ({ value, label: value }))
     ]);
     const sort = select('projectSort', state.projectSort, [
-      { value: 'site-order', label: 'Site order' }, { value: 'updated', label: 'Recently updated' }, { value: 'title', label: 'Title A–Z' }, { value: 'year', label: 'Year: newest' }
+      { value: 'site-order', label: 'Site Order' }, { value: 'updated', label: 'Newest First' }, { value: 'title', label: 'Title A–Z' }, { value: 'year', label: 'Year: Newest' }
     ]);
-    const results = h('div', { class: 'a-list project-results', 'data-layout': state.projectLayout });
-    const count = h('span', { class: 'project-result-count', role: 'status', 'aria-live': 'polite' });
-    const pagination = h('div', { class: 'project-pagination' });
+
+    const resultsHost = h('div');
+    const countLabel = h('span', { role: 'status', 'aria-live': 'polite' });
+    const paginationNums = h('div', { class: 'prj-pages-num' });
+
+    const listBtn = h('button', {
+      class: `prj-view-btn${state.projectLayout === 'list' ? ' is-active' : ''}`,
+      type: 'button',
+      title: 'List view',
+      'aria-label': 'List view',
+      html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+      onclick: () => {
+        state.projectLayout = 'list';
+        listBtn.classList.add('is-active');
+        gridBtn.classList.remove('is-active');
+        updateResults();
+      }
+    });
+    const gridBtn = h('button', {
+      class: `prj-view-btn${state.projectLayout === 'grid' ? ' is-active' : ''}`,
+      type: 'button',
+      title: 'Grid view',
+      'aria-label': 'Grid view',
+      html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+      onclick: () => {
+        state.projectLayout = 'grid';
+        gridBtn.classList.add('is-active');
+        listBtn.classList.remove('is-active');
+        updateResults();
+      }
+    });
+
     const updateResults = () => {
       const query = state.projectSearch.trim().toLocaleLowerCase();
       const filtered = projects.filter((project) => {
@@ -1604,111 +1697,145 @@
         if (state.projectSort === 'updated') return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
         return Number(a.order || 0) - Number(b.order || 0) || String(a.title || '').localeCompare(String(b.title || ''));
       });
+
       const pageSize = 12;
       const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
       state.projectPage = Math.min(state.projectPage, pageCount);
       const start = (state.projectPage - 1) * pageSize;
       const pageProjects = filtered.slice(start, start + pageSize);
-      results.replaceChildren(...(pageProjects.length ? pageProjects.map((project) => projectRow(project)) : [h('p', { class: 'a-empty', text: projects.length ? 'No projects match those filters.' : 'No projects yet. Create your first case study to get started.' })]));
-      count.textContent = `${filtered.length ? start + 1 : 0}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length} · ${projects.length} total`;
-      pagination.replaceChildren();
-      if (pageCount > 1) pagination.append(
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: '← Previous', disabled: state.projectPage <= 1, onclick: () => { state.projectPage -= 1; updateResults(); } }),
-        h('span', { class: 'project-page-label', text: `Page ${state.projectPage} of ${pageCount}` }),
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Next →', disabled: state.projectPage >= pageCount, onclick: () => { state.projectPage += 1; updateResults(); } })
-      );
+
+      if (!pageProjects.length) {
+        resultsHost.replaceChildren(h('p', { class: 'a-empty', style: 'padding:32px', text: projects.length ? 'No projects match those filters.' : 'No projects yet. Create your first case study to get started.' }));
+      } else if (state.projectLayout === 'grid') {
+        resultsHost.replaceChildren(
+          h('div', { class: 'prj-cards-grid', style: 'padding: 18px;' }, ...pageProjects.map((p) => projectGridCard(p)))
+        );
+      } else {
+        resultsHost.replaceChildren(
+          h('div', { class: 'prj-table-wrap' },
+            h('table', { class: 'prj-table' },
+              h('thead', {},
+                h('tr', {},
+                  h('th', { text: 'Project' }),
+                  h('th', { text: 'Category' }),
+                  h('th', { text: 'Status' }),
+                  h('th', { text: 'Updated' }),
+                  h('th', { style: 'text-align:right', text: 'Actions' })
+                )
+              ),
+              h('tbody', {}, ...pageProjects.map((p) => projectTableRow(p)))
+            )
+          )
+        );
+      }
+
+      countLabel.textContent = filtered.length
+        ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length} projects`
+        : 'Showing 0 projects';
+
+      paginationNums.replaceChildren();
+      if (pageCount > 1) {
+        paginationNums.append(
+          h('button', { class: 'prj-page-num-btn', type: 'button', text: '‹', disabled: state.projectPage <= 1, onclick: () => { state.projectPage -= 1; updateResults(); } }),
+          ...Array.from({ length: pageCount }, (_, i) => i + 1).map((num) =>
+            h('button', { class: `prj-page-num-btn${state.projectPage === num ? ' is-active' : ''}`, type: 'button', text: String(num), onclick: () => { state.projectPage = num; updateResults(); } })
+          ),
+          h('button', { class: 'prj-page-num-btn', type: 'button', text: '›', disabled: state.projectPage >= pageCount, onclick: () => { state.projectPage += 1; updateResults(); } })
+        );
+      }
     };
+
     const resetProjectPage = () => { state.projectPage = 1; updateResults(); };
     search.addEventListener('input', () => { state.projectSearch = search.value; resetProjectPage(); });
     status.addEventListener('change', () => { state.projectStatus = status.value; resetProjectPage(); });
     category.addEventListener('change', () => { state.projectCategory = category.value; resetProjectPage(); });
     sort.addEventListener('change', () => { state.projectSort = sort.value; resetProjectPage(); });
-    const layoutToggle = h('button', { class: 'a-btn project-layout-toggle', type: 'button', text: state.projectLayout === 'list' ? 'Grid view' : 'List view', 'aria-pressed': state.projectLayout === 'grid' ? 'true' : 'false', onclick: () => {
-      state.projectLayout = state.projectLayout === 'list' ? 'grid' : 'list';
-      results.dataset.layout = state.projectLayout;
-      layoutToggle.textContent = state.projectLayout === 'list' ? 'Grid view' : 'List view';
-      layoutToggle.setAttribute('aria-pressed', state.projectLayout === 'grid' ? 'true' : 'false');
-    } });
 
     dashContent.append(
-      h('section', { class: 'a-card' },
-        h('div', { class: 'a-card-head' },
-          h('div', {}, h('h2', { text: 'Projects' }), h('p', { text: 'Keep case studies organized. Draft and archive changes stay under your control.' })),
-          h('button', { class: 'a-btn primary', type: 'button', text: '+ New project', onclick: () => { state.projectId = 'new'; renderTab(); } })
+      h('div', { class: 'prj-page' },
+        h('div', { class: 'prj-header' },
+          h('div', {},
+            h('p', { class: 'overview-eyebrow', text: 'PORTFOLIO' }),
+            h('h2', { text: 'Projects' }),
+            h('p', { text: 'Manage your portfolio projects, case studies, and visual work.' })
+          ),
+          h('button', { class: 'a-btn primary', type: 'button', text: '+ New Project', onclick: () => { state.projectId = 'new'; renderTab(); } })
         ),
-        h('div', { class: 'project-toolbar' }, field('Search', search), field('Status', status), field('Category', category), field('Sort', sort), layoutToggle),
-        h('div', { class: 'project-list-heading' }, h('span', { text: 'All case studies' }), count),
-        results,
-        pagination
+        h('div', { class: 'prj-toolbar' },
+          search,
+          status,
+          category,
+          sort,
+          h('div', { class: 'prj-view-toggle', role: 'group', 'aria-label': 'Projects layout toggle' }, listBtn, gridBtn)
+        ),
+        h('section', { class: 'prj-table-card' },
+          resultsHost,
+          h('div', { class: 'prj-table-foot' }, countLabel, paginationNums)
+        )
       )
     );
     updateResults();
   }
 
-  function projectWorkspace(projects, selectedProject) {
-    const search = input('workspaceProjectSearch', state.projectSearch, { type: 'search', placeholder: 'Search projects…', 'aria-label': 'Search projects' });
-    const list = h('div', { class: 'project-workspace-list' });
-    const drawList = () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      const matches = projects.filter((project) => !query || [project.title, project.client, project.slug].some((value) => String(value || '').toLocaleLowerCase().includes(query)));
-      list.replaceChildren(...(matches.length ? matches.map((project) => {
-        const cover = h('span', { class: 'project-rail-cover' });
-        if (project.cover) {
-          const coverMedia = (state.data.media || []).find((m) => m.url === project.cover);
-          if (isVideoAsset(project.cover, coverMedia) || project.coverKind === 'video') {
-            const vid = h('video', { src: adminMediaUrl(project.cover), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' });
-            vid.muted = true;
-            vid.addEventListener('error', () => { cover.classList.add('is-missing'); vid.remove(); }, { once: true });
-            cover.append(vid);
-          } else {
-            const image = h('img', { src: adminMediaUrl(project.cover), alt: '', loading: 'lazy' });
-            image.addEventListener('error', () => { cover.classList.add('is-missing'); image.remove(); }, { once: true });
-            cover.append(image);
-          }
-        } else cover.classList.add('is-missing');
-        return h('button', {
-          class: `project-rail-item${selectedProject?.id === project.id ? ' is-active' : ''}`,
-          type: 'button',
-          'aria-current': selectedProject?.id === project.id ? 'true' : null,
-          onclick: () => {
-            if (state.projectId !== project.id && !confirmProjectExit()) return;
-            state.projectDirty = false;
-            state.projectId = project.id;
-            renderTab();
-          }
-        },
-          cover,
-          h('span', { class: 'project-rail-copy' },
-            h('strong', { text: project.title }),
-            h('span', { text: project.category || 'Case study' }),
-            h('span', { class: 'project-rail-meta' }, `${project.year || '—'} · ${project.status || 'draft'}`)
-          ),
-          h('span', { class: `project-rail-status${project.status === 'published' && !project.archived ? ' is-published' : ''}`, 'aria-label': project.archived ? 'Archived' : project.status || 'Draft' })
-        );
-      }) : [h('p', { class: 'a-empty', text: 'No projects match this search.' })]));
-    };
-    search.addEventListener('input', () => { state.projectSearch = search.value; drawList(); });
-    drawList();
-
-    const newProject = h('button', {
-      class: 'a-btn primary project-rail-new', type: 'button', text: '+ New project',
-      onclick: () => {
-        if (state.projectId !== 'new' && !confirmProjectExit()) return;
-        state.projectDirty = false;
-        state.projectId = 'new';
-        renderTab();
-      }
-    });
-    const rail = h('aside', { class: 'project-workspace-rail' },
-      h('div', { class: 'project-rail-heading' },
-        h('div', {}, h('p', { class: 'overview-eyebrow', text: 'YOUR WORK' }), h('h2', { text: `Projects (${projects.length})` })),
-        newProject
+  function projectTableRow(project) {
+    const thumb = h('div', { class: 'prj-row-thumb' }, renderCoverMediaThumb(project.cover, project.coverAlt || project.title, project.coverKind === 'video'));
+    return h('tr', {},
+      h('td', {},
+        h('div', { class: 'prj-cell-project' },
+          thumb,
+          h('div', { style: 'min-width:0' },
+            h('div', { class: 'prj-row-title', text: project.title, onclick: () => { state.projectDetailId = project.id; state.projectId = null; state.projectDetailSection = 'comments'; renderTab(); } }),
+            h('div', { class: 'prj-row-sub', text: `${project.subtitle || `/${project.slug}`}` })
+          )
+        )
       ),
-      field('Find a project', search),
-      list,
-      h('p', { class: 'project-rail-footnote', text: `${projects.filter((item) => !item.archived && item.status === 'published').length} published · ${projects.filter((item) => item.archived || item.status !== 'published').length} drafts / archived` })
+      h('td', {}, h('span', { class: 'prj-cat-pill', text: project.category || 'Case study' })),
+      h('td', {}, renderProjectStatusPill(project)),
+      h('td', { style: 'font-size:12.5px; color:#A5B1AD; white-space:nowrap;', text: formatDate(project.updatedAt) }),
+      h('td', {},
+        h('div', { class: 'prj-row-actions' },
+          h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Edit', onclick: () => { state.projectId = project.id; renderTab(); } }),
+          (project.archived || project.status !== 'published')
+            ? h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: 'Publish', onclick: () => quickSetProjectStatus(project, 'published', false) })
+            : h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Draft', onclick: () => quickSetProjectStatus(project, 'draft', false) }),
+          buildProjectActionMenu(project)
+        )
+      )
     );
-    return h('div', { class: 'project-workspace-layout' }, rail, h('div', { class: 'project-workspace-editor' }, projectEditor(selectedProject)));
+  }
+
+  function projectGridCard(project) {
+    const views = projectViewsCount(project.slug);
+    const mediaBox = h('div', { class: 'prj-card-media' },
+      renderCoverMediaThumb(project.cover, project.coverAlt || project.title, project.coverKind === 'video'),
+      buildProjectActionMenu(project)
+    );
+    mediaBox.addEventListener('click', (e) => {
+      if (e.target.closest('.prj-menu-wrap')) return;
+      state.projectDetailId = project.id;
+      state.projectId = null;
+      state.projectDetailSection = 'comments';
+      renderTab();
+    });
+
+    return h('article', { class: 'prj-grid-card' },
+      mediaBox,
+      h('div', { class: 'prj-card-body' },
+        h('div', { class: 'prj-row-title', text: project.title, onclick: () => { state.projectDetailId = project.id; state.projectId = null; renderTab(); } }),
+        h('div', { class: 'prj-card-meta-row' },
+          h('span', { class: 'prj-cat-pill', style: 'font-size:11px; padding:3px 9px;', text: project.category || 'Case study' }),
+          renderProjectStatusPill(project)
+        ),
+        h('div', { class: 'prj-card-foot' },
+          h('span', { text: project.year || formatDate(project.updatedAt) }),
+          h('span', { text: `${views.toLocaleString('en-IN')} views` })
+        )
+      )
+    );
+  }
+
+  function projectWorkspace(projects, selectedProject) {
+    return projectEditor(selectedProject, projects);
   }
 
   function projectDetailsWorkspace(project) {
@@ -1717,7 +1844,8 @@
     const approvedReviews = projectReviews.filter((review) => review.status === 'approved');
     const average = approvedReviews.length ? approvedReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / approvedReviews.length : 0;
     const revisionEntries = (state.data.revisions || []).filter((revision) => revision.entityId === project.id);
-    const analytics = (state.data.analytics?.topProjects || []).find((entry) => entry.slug === project.slug);
+    const totalViews = projectViewsCount(project.slug);
+
     const assets = [
       project.cover ? (() => {
         const foundCover = (state.data.media || []).find((asset) => asset.url === project.cover);
@@ -1729,171 +1857,123 @@
         return { url: rawUrl, alt: item.alt || found?.alt || project.title, kind: (found?.kind || (isVideoAsset(rawUrl, found) ? 'video' : item.kind || 'image')), poster: found?.playback?.poster || '' };
       })
     ].filter((a) => a && a.url);
+
     let selectedAsset = 0;
-    const mediaStage = h('div', { class: 'project-detail-stage' });
-    const mediaRail = h('div', { class: 'project-detail-media-rail' });
+    const stageHost = h('div', { class: 'pd-stage' });
+    const thumbStrip = h('div', { class: 'pd-thumbs' });
     const renderMedia = () => {
       const asset = assets[selectedAsset];
-      mediaStage.replaceChildren();
+      stageHost.replaceChildren();
       if (asset) {
-        let stageNode;
+        let node;
         if (asset.kind === 'video') {
-          stageNode = h('video', { src: adminMediaUrl(asset.url), controls: 'controls', muted: 'muted', loop: 'loop', playsinline: 'playsinline', preload: 'metadata', poster: asset.poster || null });
-          stageNode.addEventListener('error', () => { stageNode.remove(); mediaStage.classList.add('is-empty'); }, { once: true });
+          node = h('video', { src: adminMediaUrl(asset.url), controls: 'controls', muted: 'muted', loop: 'loop', playsinline: 'playsinline', preload: 'metadata', poster: asset.poster || null });
         } else {
-          stageNode = h('img', { src: adminMediaUrl(asset.url), alt: asset.alt || '', loading: 'lazy' });
-          stageNode.addEventListener('error', () => { stageNode.remove(); mediaStage.classList.add('is-empty'); }, { once: true });
+          node = h('img', { src: adminMediaUrl(asset.url), alt: asset.alt || '', loading: 'lazy' });
         }
-        mediaStage.classList.remove('is-empty');
-        mediaStage.append(stageNode, h('span', { class: 'project-detail-featured', text: selectedAsset === 0 ? '★ Featured cover' : `Item ${selectedAsset + 1}` }), h('span', { class: 'project-detail-count', text: `${selectedAsset + 1} / ${assets.length}` }));
+        node.addEventListener('error', () => { node.replaceWith(h('span', { class: 'a-empty', text: 'Media unavailable' })); }, { once: true });
+        stageHost.append(node);
       } else {
-        mediaStage.classList.add('is-empty');
-        mediaStage.append(h('span', { text: 'No project media yet' }));
+        stageHost.append(h('span', { class: 'a-empty', text: 'No project media yet' }));
       }
-      mediaRail.replaceChildren(...assets.slice(1).map((asset, index) => h('button', {
-        class: `project-detail-thumb${selectedAsset === index + 1 ? ' is-active' : ''}`, type: 'button',
-        'aria-label': `Show media ${index + 2}`,
-        onclick: () => { selectedAsset = index + 1; renderMedia(); }
+      thumbStrip.replaceChildren(...assets.map((asset, index) => h('button', {
+        class: `pd-thumb-btn${selectedAsset === index ? ' is-active' : ''}`,
+        type: 'button',
+        'aria-label': `Preview media ${index + 1}`,
+        onclick: () => { selectedAsset = index; renderMedia(); }
       },
         asset.kind === 'video' && !asset.poster
           ? h('video', { src: adminMediaUrl(asset.url), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' })
-          : h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster : asset.url), alt: asset.alt || '', loading: 'lazy' }),
-        asset.kind === 'video' ? h('span', { class: 'project-detail-thumb-play', text: '▶' }) : null
+          : h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster : asset.url), alt: asset.alt || '', loading: 'lazy' })
       )));
     };
     renderMedia();
 
-    const tabIds = ['comments', 'details', 'media', 'seo', 'versions'];
-    const tabLabels = { comments: 'Comments & reviews', details: 'Project details', media: 'Media', seo: 'SEO', versions: 'Versions' };
+    const tagsOrDeliverables = (project.tags && project.tags.length ? project.tags : project.deliverables) || [];
+    const tabIds = ['comments', 'media', 'seo', 'versions'];
+    const tabLabels = { comments: `Reviews & Comments (${projectReviews.length + projectComments.length})`, media: `All Media (${assets.length})`, seo: 'SEO Metadata', versions: `Revisions (${revisionEntries.length})` };
     const tabBar = h('nav', { class: 'project-detail-tabs', role: 'tablist', 'aria-label': 'Project details sections' });
     const panel = h('div', { class: 'project-detail-tab-panel' });
     const setSection = (section) => {
       state.projectDetailSection = section;
       tabBar.querySelectorAll('button').forEach((button) => {
-        const active = button.dataset.section === section;
-        button.setAttribute('aria-selected', String(active));
+        button.setAttribute('aria-selected', String(button.dataset.section === section));
       });
       panel.replaceChildren();
       if (section === 'comments') {
         panel.append(
-          h('section', { class: 'project-detail-subpanel' }, h('div', { class: 'project-detail-subhead' }, h('div', {}, h('h3', { text: `Visitor comments (${projectComments.length})` }), h('p', { text: 'Review, reply to and moderate comments tied to this project.' })), h('span', { class: 'project-detail-switch-label', text: project.commentsEnabled === false ? 'Comments paused' : 'Comments enabled' })),
-            projectComments.length ? h('div', { class: 'a-list' }, ...projectComments.slice(0, 8).map(commentAdminCard)) : h('p', { class: 'a-empty', text: 'No visitor comments for this project yet.' })
-          ),
-          h('section', { class: 'project-detail-subpanel' }, h('div', { class: 'project-detail-subhead' }, h('div', {}, h('h3', { text: `Customer reviews (${projectReviews.length})` }), h('p', { text: 'Reviews attached to this project.' }))),
-            projectReviews.length ? h('div', { class: 'a-list' }, ...projectReviews.slice(0, 5).map(reviewAdminCard)) : h('p', { class: 'a-empty', text: 'No customer reviews for this project yet.' })
+          h('div', { class: 'wa-row-three' },
+            h('section', { class: 'project-detail-subpanel' },
+              h('div', { class: 'project-detail-subhead' }, h('div', {}, h('h3', { text: `Visitor comments (${projectComments.length})` }), h('p', { text: 'Moderation queue for this project.' }))),
+              projectComments.length ? h('div', { class: 'a-list' }, ...projectComments.slice(0, 6).map(commentAdminCard)) : h('p', { class: 'a-empty', text: 'No visitor comments for this project yet.' })
+            ),
+            h('section', { class: 'project-detail-subpanel' },
+              h('div', { class: 'project-detail-subhead' }, h('div', {}, h('h3', { text: `Customer reviews (${projectReviews.length})` }), h('p', { text: approvedReviews.length ? `Avg rating: ${average.toFixed(1)} / 5` : 'No approved reviews yet.' })), h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '+ Add review', onclick: () => { state.tab = 'reviews'; renderNav(); renderTab(); } })),
+              projectReviews.length ? h('div', { class: 'a-list' }, ...projectReviews.slice(0, 6).map(reviewAdminCard)) : h('p', { class: 'a-empty', text: 'No customer reviews for this project yet.' })
+            )
           )
         );
-      } else if (section === 'details') {
-        panel.append(h('div', { class: 'project-detail-read-grid' },
-          ...[['Short description', project.shortDescription], ['Challenge', project.challenge], ['Approach & process', project.approach], ['Outcome', project.outcome], ['Deliverables', (project.deliverables || []).join(' · ')], ['Services', (project.services || []).join(' · ')], ['Tags', (project.tags || []).join(' · ')]].map(([label, value]) => h('section', { class: 'project-detail-read-card' }, h('span', { text: label }), h('p', { text: value || '—' })))
-        ));
       } else if (section === 'media') {
-        panel.append(h('div', { class: 'project-detail-gallery' }, ...assets.map((asset, index) => h('button', { class: `project-detail-gallery-card${selectedAsset === index ? ' is-active' : ''}`, type: 'button', onclick: () => { selectedAsset = index; renderMedia(); setSection('media'); } }, h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster || asset.url : asset.url), alt: asset.alt || '', loading: 'lazy' }), h('span', { text: `${asset.kind === 'video' ? 'Video' : 'Image'} · ${asset.alt || `Media ${index + 1}`}` })))));
+        panel.append(h('div', { class: 'project-detail-gallery' }, ...assets.map((asset, index) => h('button', { class: `project-detail-gallery-card${selectedAsset === index ? ' is-active' : ''}`, type: 'button', onclick: () => { selectedAsset = index; renderMedia(); setSection('media'); } }, asset.kind === 'video' && !asset.poster ? h('video', { src: adminMediaUrl(asset.url), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' }) : h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster : asset.url), alt: asset.alt || '', loading: 'lazy' }), h('span', { text: `${asset.kind === 'video' ? 'Video' : 'Image'} · ${asset.alt || `Media ${index + 1}`}` })))));
       } else if (section === 'seo') {
         panel.append(h('div', { class: 'project-detail-read-grid' }, h('section', { class: 'project-detail-read-card' }, h('span', { text: 'SEO title' }), h('p', { text: project.seoTitle || project.title })), h('section', { class: 'project-detail-read-card' }, h('span', { text: 'SEO description' }), h('p', { text: project.seoDescription || project.shortDescription || '—' }))));
       } else {
-        panel.append(revisionEntries.length ? h('div', { class: 'a-list' }, ...revisionEntries.map((revision) => h('article', { class: 'project-detail-version' }, h('div', {}, h('strong', { text: revision.label || revision.entityId }), h('span', { text: `${formatDate(revision.createdAt)} · ${revision.actor || 'Admin'}` })), chip(revision.type || 'revision', 'approved'), h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Compare', onclick: () => { state.expandedRevisionId = revision.id; state.tab = 'revisions'; state.projectDetailId = null; renderNav(); renderTab(); } })) )) : h('p', { class: 'a-empty', text: 'No saved revisions for this project yet.' }));
+        panel.append(revisionEntries.length ? h('div', { class: 'a-list' }, ...revisionEntries.map((revision) => h('article', { class: 'project-detail-version' }, h('div', {}, h('strong', { text: revision.label || revision.entityId }), h('span', { text: `${formatDate(revision.createdAt)} · ${revision.actor || 'Admin'}` })), chip(revision.type || 'revision', 'approved'), h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Compare', onclick: () => { state.expandedRevisionId = revision.id; state.tab = 'revisions'; state.projectDetailId = null; renderNav(); renderTab(); } })))) : h('p', { class: 'a-empty', text: 'No saved revisions for this project yet.' }));
       }
     };
-    tabIds.forEach((section) => tabBar.append(h('button', { class: 'project-detail-tab', type: 'button', role: 'tab', dataset: { section }, 'aria-selected': String(state.projectDetailSection === section), onclick: () => setSection(section) }, icon(section === 'comments' ? 'comments' : section === 'details' ? 'content' : section === 'media' ? 'media' : section === 'seo' ? 'seo' : 'revisions'), tabLabels[section])));
+    tabIds.forEach((section) => tabBar.append(h('button', { class: 'project-detail-tab', type: 'button', role: 'tab', dataset: { section }, 'aria-selected': String(state.projectDetailSection === section), onclick: () => setSection(section) }, tabLabels[section])));
     setSection(tabIds.includes(state.projectDetailSection) ? state.projectDetailSection : 'comments');
 
-    const distribution = [5, 4, 3, 2, 1].map((rating) => {
-      const count = approvedReviews.filter((review) => Number(review.rating) === rating).length;
-      const width = approvedReviews.length ? Math.round(count / approvedReviews.length * 100) : 0;
-      return h('div', { class: 'project-rating-row' }, h('span', { text: `${rating} ★` }), h('span', { class: 'project-rating-track' }, h('i', { style: `width:${width}%` })), h('span', { text: `${width}%` }));
-    });
-    const ratingPreview = projectReviews.slice(0, 3).map((review) => h('article', { class: 'project-detail-review' }, h('div', {}, h('strong', { text: review.displayName }), chip(review.status, review.status)), h('span', { class: 'project-detail-stars', text: `${'★'.repeat(Number(review.rating) || 0)}${'☆'.repeat(Math.max(0, 5 - Number(review.rating || 0)))}` }), h('p', { text: review.text })));
-
-    return h('div', { class: 'project-detail-page' },
-      h('div', { class: 'project-detail-page-heading' },
-        h('div', {}, h('p', { class: 'overview-eyebrow', text: 'CASE STUDIES / PROJECT REVIEW' }), h('h2', { text: 'Project Review & Details' }), h('p', { text: 'Manage project media, visitor comments, customer reviews and published details.' })),
-        h('div', { class: 'project-detail-head-actions' },
-          h('button', { class: 'a-btn', type: 'button', text: '← Projects', onclick: () => { state.projectDetailId = null; state.projectId = null; renderTab(); } }),
-          h('a', { class: 'a-btn', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview ↗' }),
-          h('a', { class: 'a-btn', href: `/project/${project.slug}`, target: '_blank', rel: 'noopener', text: 'View on site ↗' }),
-          h('button', { class: 'a-btn primary', type: 'button', text: 'Update project', onclick: () => { state.projectId = project.id; state.projectDetailId = null; renderTab(); } })
+    return h('div', { class: 'pd-page' },
+      h('div', { class: 'pd-breadcrumb' },
+        h('button', { type: 'button', text: '← Projects', onclick: () => { state.projectDetailId = null; state.projectId = null; renderTab(); } }),
+        h('span', { text: '>' }),
+        h('strong', { style: 'color:#C9FF20', text: 'Project Details' })
+      ),
+      h('div', { class: 'pd-header' },
+        h('div', {}, h('h2', { text: 'Project Details' }), h('p', { text: 'View and manage complete information about this project.' })),
+        h('div', { class: 'a-actions' },
+          h('a', { class: 'a-btn', href: `/project/${project.slug}`, target: '_blank', rel: 'noopener', text: 'View Live ↗' }),
+          h('a', { class: 'a-btn', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview' }),
+          h('button', { class: 'a-btn primary', type: 'button', text: 'Edit Project', onclick: () => { state.projectId = project.id; state.projectDetailId = null; renderTab(); } }),
+          buildProjectActionMenu(project)
         )
       ),
-      h('div', { class: 'project-detail-layout' },
-        h('main', { class: 'project-detail-main' },
-          h('section', { class: 'a-card project-detail-overview' },
-            h('div', { class: 'project-detail-media-layout' }, mediaStage, mediaRail),
-            h('div', { class: 'project-detail-summary' },
-              h('div', {}, h('h2', { text: project.title }), h('p', { class: 'project-detail-summary-meta', text: `${project.category || 'Case study'} · ${project.year || '—'} · ${project.status || 'draft'}` }), h('p', { text: project.shortDescription || '' })),
-              h('span', { class: 'project-detail-summary-actions' }, h('span', { class: 'project-detail-stat' }, h('strong', { text: analytics?.views?.toLocaleString?.() || '—' }), 'Views'), h('span', { class: 'project-detail-stat' }, h('strong', { text: String(projectComments.length) }), 'Comments'), h('span', { class: 'project-detail-stat' }, h('strong', { text: approvedReviews.length ? `${average.toFixed(1)} / 5` : '—' }), `${approvedReviews.length} Reviews`))
+      h('section', { class: 'pd-hero-card' },
+        h('div', { class: 'pd-media-col' }, stageHost, thumbStrip),
+        h('div', { class: 'pd-info-col' },
+          h('h3', { text: project.title }),
+          h('div', { class: 'pd-status-line' }, renderProjectStatusPill(project), h('span', { text: `Updated ${formatDate(project.updatedAt)}` })),
+          project.shortDescription ? h('p', { style: 'margin:0; font-size:13.5px; line-height:1.65; color:#d5dedb;', text: project.shortDescription }) : null,
+          h('div', { class: 'pd-meta-grid' },
+            h('div', { class: 'pd-meta-item' }, h('span', { text: 'Year' }), h('strong', { text: project.year || '—' })),
+            h('div', { class: 'pd-meta-item' }, h('span', { text: 'Category' }), h('strong', { text: project.category || 'Case Study' })),
+            h('div', { class: 'pd-meta-item' }, h('span', { text: 'Visibility' }), h('strong', { text: project.archived ? 'Archived' : (project.status === 'published' ? 'Public' : 'Draft') })),
+            h('div', { class: 'pd-meta-item' }, h('span', { text: 'Total Views' }), h('strong', { text: totalViews.toLocaleString('en-IN') }))
+          ),
+          tagsOrDeliverables.length ? h('div', {}, h('span', { style: 'display:block; font-size:12px; color:#A5B1AD; margin-bottom:8px;', text: 'Deliverables & Disciplines' }), h('div', { class: 'pd-tags' }, ...tagsOrDeliverables.slice(0, 8).map((t) => h('span', { class: 'pd-tag-chip', text: t })))) : null,
+          h('div', { class: 'pd-links-grid' },
+            h('a', { class: 'pd-link-card', href: `/project/${project.slug}`, target: '_blank', rel: 'noopener' },
+              h('div', {}, h('strong', { text: 'Live Case Study' }), h('span', { text: `${location.origin}/project/${project.slug}` })),
+              h('strong', { text: '↗' })
+            ),
+            h('a', { class: 'pd-link-card', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener' },
+              h('div', {}, h('strong', { text: 'Admin Draft Preview' }), h('span', { text: `/project/${project.slug}?preview=1` })),
+              h('strong', { text: '↗' })
             )
-          ),
-          tabBar,
-          panel
-        ),
-        h('aside', { class: 'project-detail-sidebar' },
-          h('section', { class: 'a-card project-detail-review-summary' },
-            h('div', { class: 'project-detail-subhead' }, h('h3', { text: `Customer reviews (${projectReviews.length})` }), h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '+ Add review', onclick: () => { state.tab = 'reviews'; state.reviewFilter = 'all'; renderNav(); renderTab(); } })),
-            h('div', { class: 'project-rating-overview' }, h('div', {}, h('strong', { text: approvedReviews.length ? average.toFixed(1) : '—' }), h('span', { text: `/ 5 · ${approvedReviews.length} approved` }), h('span', { class: 'project-detail-stars', text: '★'.repeat(Math.round(average)) })), h('div', { class: 'project-rating-distribution' }, ...distribution)),
-            ...ratingPreview
-          ),
-          h('section', { class: 'a-card project-moderation-card' }, h('h3', { text: 'Moderation & controls' }),
-            ...[['Comment moderation', 'Review and moderate project comments.', 'comments'], ['Review management', 'Approve, edit or hide customer reviews.', 'reviews'], ['Media & visibility', 'Manage project media, visibility and display.', 'media']].map(([title, copy, tab]) => h('button', { class: 'project-moderation-link', type: 'button', onclick: () => { state.tab = tab; renderNav(); renderTab(); } }, h('span', {}, h('strong', { text: title }), h('small', { text: copy })), h('span', { text: '›', 'aria-hidden': 'true' })))
           )
         )
-      )
-    );
-  }
-
-  function projectRow(project) {
-    const cover = h('div', { class: 'project-admin-cover' });
-    if (project.cover) {
-      const coverMedia = (state.data.media || []).find((m) => m.url === project.cover);
-      if (isVideoAsset(project.cover, coverMedia) || project.coverKind === 'video') {
-        const vid = h('video', { src: adminMediaUrl(project.cover), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' });
-        vid.muted = true;
-        vid.addEventListener('error', () => {
-          cover.classList.add('is-missing');
-          vid.remove();
-          cover.append(h('span', { class: 'project-cover-fallback', text: 'Video unavailable' }));
-        }, { once: true });
-        cover.append(vid);
-      } else {
-        const image = h('img', { src: adminMediaUrl(project.cover), alt: project.coverAlt || `${project.title} project cover`, loading: 'lazy' });
-        image.addEventListener('error', () => {
-          cover.classList.add('is-missing');
-          image.remove();
-          cover.append(h('span', { class: 'project-cover-fallback', text: 'Cover unavailable' }));
-        }, { once: true });
-        cover.append(image);
-      }
-    } else {
-      cover.classList.add('is-missing');
-    }
-    if (!project.cover) cover.append(h('span', { class: 'project-cover-fallback', text: 'No cover image' }));
-
-    return h('div', { class: `a-row project-admin-row${state.projectId === project.id ? ' is-selected' : ''}` },
-      cover,
-      h('div', { class: 'project-admin-info' },
-        h('div', { class: 'a-row-title', text: project.title }),
-        h('div', { class: 'a-row-meta' },
-          `${project.year || '—'} · ${project.category || '—'} · /${project.slug}`
-        ),
-        h('div', { class: 'project-admin-updated', text: `Updated ${formatDate(project.updatedAt)}` })
       ),
-      chip(project.archived ? 'archived' : project.status, project.archived ? 'archived' : project.status),
-      h('div', { class: 'a-row-actions project-admin-actions' },
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Details', onclick: () => { state.projectId = null; state.projectDetailId = project.id; state.projectDetailSection = 'comments'; renderTab(); } }),
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Edit', onclick: () => { state.projectId = project.id; renderTab(); } }),
-        (project.archived || project.status !== 'published')
-          ? h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: 'Publish', onclick: () => quickSetProjectStatus(project, 'published', false) })
-          : null,
-        (project.archived || project.status !== 'draft')
-          ? h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Draft', onclick: () => quickSetProjectStatus(project, 'draft', false) })
-          : null,
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Duplicate', onclick: () => duplicateProject(project) }),
-        h('a', { class: 'a-btn a-btn-sm', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview ↗' }),
-        project.archived
-          ? h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Restore', onclick: () => restoreProject(project) })
-          : h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Archive', onclick: () => archiveProject(project) }),
-        h('button', { class: 'a-btn a-btn-sm danger', type: 'button', text: 'Delete', onclick: () => deleteProject(project) })
-      )
+      h('section', { class: 'pd-summary-card' },
+        h('h3', { class: 'wa-card-title', text: 'Case Study Summary' }),
+        h('div', { class: 'pd-summary-cols' },
+          h('div', { class: 'pd-summary-col' }, h('h4', { text: 'Challenge' }), h('p', { text: project.challenge || 'No challenge summary written yet.' })),
+          h('div', { class: 'pd-summary-col' }, h('h4', { text: 'Approach & Process' }), h('p', { text: project.approach || 'No process notes written yet.' })),
+          h('div', { class: 'pd-summary-col' }, h('h4', { text: 'Outcome' }), h('p', { text: project.outcome || 'No verified outcome notes added yet.' }))
+        )
+      ),
+      tabBar,
+      panel
     );
   }
 
@@ -1927,7 +2007,7 @@
     } catch (err) { toast(err.message, true); }
   }
 
-  function projectEditor(project) {
+  function projectEditor(project, projectsList = []) {
     const isNew = !project;
     const v = (key, fallback) => (project && project[key] !== undefined && project[key] !== null ? project[key] : fallback);
 
@@ -2310,115 +2390,193 @@
       if (!confirmProjectExit()) return;
       state.projectDirty = false; state.projectId = null; state.tab = 'media'; renderNav(); renderTab();
     } });
+    const switcherSelect = h('select', { class: 'a-select', style: 'width:auto; min-width:190px; padding:6px 10px; font-size:12px;', 'aria-label': 'Switch project' },
+      h('option', { value: 'new', selected: isNew, text: '+ New Project' }),
+      ...(projectsList || []).map((p) => h('option', { value: p.id, selected: !isNew && p.id === project.id, text: p.title }))
+    );
+    switcherSelect.addEventListener('change', () => {
+      if (switcherSelect.value !== (isNew ? 'new' : project.id) && !confirmProjectExit()) {
+        switcherSelect.value = isNew ? 'new' : project.id;
+        return;
+      }
+      state.projectDirty = false;
+      state.projectId = switcherSelect.value;
+      renderTab();
+    });
+
+    const initialArchived = Boolean(project && project.archived);
+    let currentArchivedState = initialArchived;
+    const statusPillDraft = h('button', { class: 'pe-status-pill', type: 'button', text: '● Draft' });
+    const statusPillPublished = h('button', { class: 'pe-status-pill', type: 'button', text: '● Published' });
+    const statusPillArchived = h('button', { class: 'pe-status-pill', type: 'button', text: '● Archived' });
+
+    const syncVisibilityPills = () => {
+      statusPillDraft.classList.toggle('is-active', !currentArchivedState && status.value === 'draft');
+      statusPillPublished.classList.toggle('is-active', !currentArchivedState && status.value === 'published');
+      statusPillArchived.classList.toggle('is-active', currentArchivedState);
+    };
+    statusPillDraft.addEventListener('click', () => {
+      currentArchivedState = false;
+      archivedOverride = false;
+      status.value = 'draft';
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+      syncVisibilityPills();
+    });
+    statusPillPublished.addEventListener('click', () => {
+      currentArchivedState = false;
+      archivedOverride = false;
+      status.value = 'published';
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+      syncVisibilityPills();
+    });
+    statusPillArchived.addEventListener('click', () => {
+      currentArchivedState = true;
+      archivedOverride = true;
+      state.projectDirty = true;
+      saveHint.textContent = 'Unsaved changes';
+      syncVisibilityPills();
+    });
+    syncVisibilityPills();
+
+    const shortDescCounter = h('span', { class: 'a-row-meta', text: `${(shortDescription.value || '').length} / 300` });
+    shortDescription.addEventListener('input', () => { shortDescCounter.textContent = `${(shortDescription.value || '').length} / 300`; });
+    const seoTitleCounter = h('span', { class: 'a-row-meta', text: `${(seoTitle.value || '').length} / 60` });
+    seoTitle.addEventListener('input', () => { seoTitleCounter.textContent = `${(seoTitle.value || '').length} / 60`; });
+    const seoDescCounter = h('span', { class: 'a-row-meta', text: `${(seoDescription.value || '').length} / 160` });
+    seoDescription.addEventListener('input', () => { seoDescCounter.textContent = `${(seoDescription.value || '').length} / 160`; });
+
     const saveHint = h('span', { class: 'editor-save-hint', text: 'Unsaved edits save only when you choose.' });
-    const form = h('form', { class: 'a-form editor-form project-editor-form' },
-      h('div', { class: 'project-editor-head' },
+    const triggerDraftSave = () => {
+      status.value = 'draft';
+      currentArchivedState = false;
+      archivedOverride = false;
+      syncVisibilityPills();
+      form.requestSubmit();
+    };
+    const triggerPublishSave = () => {
+      status.value = 'published';
+      currentArchivedState = false;
+      archivedOverride = false;
+      syncVisibilityPills();
+      form.requestSubmit();
+    };
+
+    const form = h('form', { class: 'pe-workspace' },
+      h('div', { class: 'pd-breadcrumb' },
+        h('button', { type: 'button', text: '← Projects', onclick: () => { if (!confirmProjectExit()) return; state.projectDirty = false; state.projectId = null; renderTab(); } }),
+        h('span', { text: '>' }),
+        h('strong', { style: 'color:#C9FF20', text: isNew ? 'New Project' : 'Edit Project' }),
+        h('span', { style: 'margin-left:auto', text: '' }),
+        switcherSelect
+      ),
+      h('div', { class: 'pe-topbar' },
         h('div', {},
-          h('p', { class: 'overview-eyebrow', text: isNew ? 'NEW CASE STUDY' : 'PROJECT WORKSPACE' }),
-          h('div', { class: 'project-editor-titleline' }, h('h2', { text: isNew ? 'Create project' : `Edit Project — ${project.title}` }), !isNew ? chip(project.archived ? 'archived' : project.status, project.archived ? 'archived' : project.status) : null),
-          h('p', { class: 'project-editor-subtitle', text: isNew ? 'Build your case study, add media, then save it as a draft or publish.' : `${project.category || 'Case study'} · Updated ${formatDate(project.updatedAt)}` })
+          h('div', { class: 'project-editor-titleline' },
+            h('h2', { text: isNew ? 'New Project' : `Edit Project — ${project.title}` }),
+            !isNew ? renderProjectStatusPill(project) : null
+          ),
+          h('p', { text: isNew ? 'Add a new project to your portfolio. Showcase your work, process, and media.' : `${project.category || 'Case study'} · Updated ${formatDate(project.updatedAt)}` })
         ),
-        h('div', { class: 'project-editor-title-actions' },
-          project ? h('button', { class: 'a-btn', type: 'button', text: 'Project review & details', onclick: () => {
-            if (!confirmProjectExit()) return;
-            state.projectDirty = false; state.projectId = null; state.projectDetailId = project.id; state.projectDetailSection = 'comments'; renderTab();
-          } }) : null,
-          project ? h('a', { class: 'a-btn', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'View project ↗' }) : null,
-          h('button', { class: 'a-btn', type: 'button', text: '← All projects', onclick: () => { if (!confirmProjectExit()) return; state.projectDirty = false; state.projectId = null; renderTab(); } })
+        h('div', { class: 'pe-top-actions' },
+          project ? h('button', {
+            class: 'a-btn',
+            type: 'button',
+            text: 'Details',
+            onclick: () => {
+              if (!confirmProjectExit()) return;
+              state.projectDirty = false; state.projectId = null; state.projectDetailId = project.id; state.projectDetailSection = 'comments'; renderTab();
+            }
+          }) : null,
+          project ? h('a', { class: 'a-btn', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview ↗' }) : null,
+          h('button', { class: 'a-btn', type: 'button', text: 'Save as Draft', onclick: triggerDraftSave }),
+          h('button', { class: 'a-btn primary', type: 'button', text: isNew ? 'Publish Project' : 'Save & Publish', onclick: triggerPublishSave })
         )
       ),
-      h('nav', { class: 'project-editor-tabs', role: 'tablist', 'aria-label': 'Project editor sections' },
-        ...[['general', 'General', 'projects'], ['story', 'Case Study', 'content'], ['media', 'Media', 'media'], ['video', 'Video Settings', 'activity'], ['seo', 'SEO', 'seo'], ['preview', 'Preview', 'external'], ['advanced', 'Advanced', 'account']].map(([id, label, iconName], index) =>
-          h('button', { class: 'project-editor-tab', type: 'button', role: 'tab', id: `project-tab-${id}`, 'aria-controls': `project-panel-${id}`, 'aria-selected': index === 0 ? 'true' : 'false', tabindex: index === 0 ? '0' : '-1', onclick: () => selectProjectEditorTab(form, id) }, h('span', { class: 'project-tab-icon', 'aria-hidden': 'true' }, icon(iconName)), label)
-        )
-      ),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-general', role: 'tabpanel', 'aria-labelledby': 'project-tab-general', 'data-editor-panel': 'general' }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Project details' }), h('p', { text: 'Add the project name and the client-facing introduction.' })),
-        h('div', { class: 'row' }, field('Title', title, null, true), field('Slug', slug, 'Lowercase letters, numbers, hyphens.')),
-        h('div', { class: 'row' }, field('Subtitle', subtitle), field('Client / display label', client)),
-        field('Short description', shortDescription, 'Shown on the work grid.')
-      ),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-story', role: 'tabpanel', 'aria-labelledby': 'project-tab-story', 'data-editor-panel': 'story', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Case study' }), h('p', { text: 'Tell the story clearly and keep results verifiable.' })),
-        field('Challenge', challenge), field('Approach & process', approach), field('Outcome', outcome, 'Only add verified outcomes. Leave empty to hide the section.'),
-        h('div', { class: 'row' }, field('Deliverables', deliverables, 'One per line.')),
-        field('Facts', facts, 'One per line as “Value | Label”. Shown in the project sidebar and featured card.')
-      ),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-media', role: 'tabpanel', 'aria-labelledby': 'project-tab-media', 'data-editor-panel': 'media', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Project media' }), h('p', { text: 'Set a featured cover and organize the images that tell this case study.' })),
-        h('div', { class: 'project-cover-workspace' },
-          h('div', { class: 'project-cover-preview-card' },
-            h('div', { class: 'project-media-label', text: 'Featured cover' }),
+
+      h('div', { class: 'pe-grid' },
+        h('div', { class: 'pe-col' },
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, h('h3', { text: 'Project Information' }), h('p', { text: 'Basic details, URL slug, and grid summary.' })),
+              shortDescCounter
+            ),
+            h('div', { class: 'row' }, field('Project Title', title, null, true), field('URL Slug', slug, 'Lowercase letters, numbers, hyphens.')),
+            h('div', { class: 'row' }, field('Category', category, 'e.g. Brand Advertising, 3D Visualization'), field('Year', year, 'e.g. 2026')),
+            h('div', { class: 'row' }, field('Subtitle', subtitle), field('Client / Display Label', client)),
+            field('Short Description', shortDescription, 'Shown on the portfolio grid and project header.')
+          ),
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, h('h3', { text: 'Case Study Content' }), h('p', { text: 'Challenge, approach, measurable outcome, and deliverables.' }))
+            ),
+            field('Challenge', challenge),
+            field('Approach & Process', approach),
+            field('Outcome', outcome, 'Leave empty if no verified public outcome notes are needed.'),
+            h('div', { class: 'row' }, field('Deliverables', deliverables, 'One per line.'), field('Tags / Disciplines', tags, 'One per line.')),
+            h('div', { class: 'row' }, field('Facts', facts, 'Value | Label (one per line).'), field('Services', services, 'Comma-separated service slugs.'))
+          ),
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, h('h3', { text: 'Video Playback Controls' }), h('p', { text: 'Control Loop, Autoplay, Muted, Controls and speed for cover & gallery videos.' })),
+              videoManageButton
+            ),
+            videoSettingsHost
+          )
+        ),
+
+        h('div', { class: 'pe-col' },
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, h('h3', { text: 'Cover Media' }), h('p', { text: 'Upload an image or video cover — saved to Media Library.' }))
+            ),
             coverStage,
             coverFileInput,
             h('div', { class: 'project-cover-stage-actions' }, coverUploadBtn),
-            coverUploadStatus
-          ),
-          h('div', { class: 'project-cover-fields' },
-            h('div', { class: 'project-media-label', text: 'Cover details' }),
-            field('Cover image / video URL', cover, 'Main visual (image or video) shown on the project card and page.'),
+            coverUploadStatus,
+            field('Cover image / video URL', cover, 'Accepts image or .mp4 / .webm / .mov video URL.'),
             picker ? field('Choose from media library', picker) : null,
             field('Alt text', coverAlt, 'Describe the cover for screen readers.')
-          )
-        ),
-        h('div', { class: 'project-gallery-editor' },
-          h('div', { class: 'project-gallery-heading' },
-            h('div', {}, galleryHeadingCount, h('p', { text: 'Upload new images/videos (auto-saved to Media Library) or pick existing ones.' })),
-            h('div', { class: 'a-actions' }, galleryUploadBtn, galleryFileInput)
           ),
-          galleryUploadStatus,
-          galleryPreview,
-          field('Gallery items', gallery, 'One per line as “URL | alt text”.'),
-          galleryPicker ? field('Add from media library', galleryPicker, 'Video playback options stay with each item in the library.') : null
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, h('h3', { text: 'Publishing & Visibility' }), h('p', { text: 'Choose Draft, Published, or Archived and display order.' }))
+            ),
+            h('div', { class: 'pe-status-pills', role: 'group', 'aria-label': 'Project status' }, statusPillDraft, statusPillPublished, statusPillArchived),
+            h('div', { class: 'row' }, field('Site order', order, 'Lower numbers appear first.'), field('Status dropdown', status))
+          ),
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, galleryHeadingCount, h('p', { text: 'Upload multiple images/videos or pick from Media Library.' })),
+              h('div', { class: 'a-actions' }, galleryUploadBtn, galleryFileInput)
+            ),
+            galleryUploadStatus,
+            galleryPreview,
+            field('Gallery items', gallery, 'One per line as “URL | alt text”.'),
+            galleryPicker ? field('Add from media library', galleryPicker) : null
+          ),
+          h('section', { class: 'pe-card' },
+            h('div', { class: 'pe-card-head' },
+              h('div', {}, h('h3', { text: 'SEO & Metadata' }), h('p', { text: 'Search title and description snippets.' }))
+            ),
+            field('SEO Title', seoTitle),
+            seoTitleCounter,
+            field('SEO Description', seoDescription),
+            seoDescCounter
+          )
         )
       ),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-video', role: 'tabpanel', 'aria-labelledby': 'project-tab-video', 'data-editor-panel': 'video', hidden: true },
-        h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Video settings' }), h('p', { text: 'Control Loop, Autoplay, Muted, Controls and speed directly for your cover & gallery videos.' })),
-        videoSettingsHost,
-        h('div', { class: 'project-video-settings-actions' }, videoManageButton)
-      ),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-seo', role: 'tabpanel', 'aria-labelledby': 'project-tab-seo', 'data-editor-panel': 'seo', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Search appearance' }), h('p', { text: 'Set the title and description shown in search previews.' })), h('div', { class: 'row' }, field('SEO title', seoTitle), field('SEO description', seoDescription))),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-preview', role: 'tabpanel', 'aria-labelledby': 'project-tab-preview', 'data-editor-panel': 'preview', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Project preview' }), h('p', { text: 'Double-check the details before publishing.' })), editorPreview,
-        project ? h('a', { class: 'a-btn project-preview-link', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Open project preview ↗' }) : h('p', { class: 'editor-inline-note', text: 'Save this project first to open its preview.' })
-      ),
-      h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-advanced', role: 'tabpanel', 'aria-labelledby': 'project-tab-advanced', 'data-editor-panel': 'advanced', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Publishing & organization' }), h('p', { text: 'Control where this project appears and how it is grouped.' })),
-        h('div', { class: 'row' }, field('Category', category), field('Year', year), field('Site order', order), field('Visibility', status)),
-        h('div', { class: 'row' }, field('Tags', tags, 'One per line.'), field('Services', services, 'Comma-separated service slugs.'))
-      ),
+
       message,
       h('div', { class: 'a-actions editor-sticky-actions' },
         saveHint,
-        h('button', {
-          class: 'a-btn',
-          type: 'button',
-          text: 'Save as Draft',
-          onclick: () => {
-            status.value = 'draft';
-            status.dispatchEvent(new Event('change', { bubbles: true }));
-            archivedOverride = false;
-            form.requestSubmit();
-          }
-        }),
-        h('button', {
-          class: 'a-btn primary',
-          type: 'button',
-          text: isNew ? 'Publish' : 'Save & Publish',
-          onclick: () => {
-            status.value = 'published';
-            status.dispatchEvent(new Event('change', { bubbles: true }));
-            archivedOverride = false;
-            form.requestSubmit();
-          }
-        }),
-        h('button', {
-          class: 'a-btn',
-          type: 'button',
-          text: 'Cancel',
-          onclick: () => { if (!confirmProjectExit()) return; state.projectDirty = false; state.projectId = null; renderTab(); }
-        })
-      ),
-      h('small', { text: 'Saved changes appear on the public site immediately when the project is published.' })
+        h('button', { class: 'a-btn', type: 'button', text: 'Save as Draft', onclick: triggerDraftSave }),
+        h('button', { class: 'a-btn primary', type: 'button', text: isNew ? 'Publish' : 'Save & Publish', onclick: triggerPublishSave }),
+        h('button', { class: 'a-btn', type: 'button', text: 'Cancel', onclick: () => { if (!confirmProjectExit()) return; state.projectDirty = false; state.projectId = null; renderTab(); } })
+      )
     );
 
     form.addEventListener('input', () => { state.projectDirty = true; saveHint.textContent = 'Unsaved changes'; });
-    form.addEventListener('change', () => { state.projectDirty = true; saveHint.textContent = 'Unsaved changes'; });
+    form.addEventListener('change', () => { state.projectDirty = true; saveHint.textContent = 'Unsaved changes'; syncVisibilityPills(); });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -2446,7 +2604,7 @@
         gallery: galleryLines(gallery.value),
         seoTitle: seoTitle.value,
         seoDescription: seoDescription.value,
-        archived: archivedOverride !== null ? archivedOverride : (project ? project.archived : false)
+        archived: archivedOverride !== null ? archivedOverride : currentArchivedState
       };
       archivedOverride = null;
       try {
@@ -2468,33 +2626,7 @@
       }
     });
 
-    const refreshEditorPreview = () => {
-      editorPreview.replaceChildren(
-        h('span', { class: 'project-preview-thumb' }, renderPreviewThumbMedia(cover.value)),
-        h('div', {}, h('strong', { text: title.value || 'Untitled project' }), h('p', { class: 'a-row-meta', text: `/${slug.value || 'project-slug'} · ${status.value}` }))
-      );
-    };
-    [title, slug, cover, status].forEach((control) => control.addEventListener('input', refreshEditorPreview));
-    status.addEventListener('change', refreshEditorPreview);
-    const editorTabs = [...form.querySelectorAll('[role="tab"]')];
-    editorTabs.forEach((tab, index) => tab.addEventListener('keydown', (event) => {
-      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? editorTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : editorTabs.length - 1)) % editorTabs.length;
-      selectProjectEditorTab(form, editorTabs[next].id.replace('project-tab-', ''));
-      editorTabs[next].focus();
-    }));
-
-    return h('section', { class: 'a-card' }, form);
-  }
-
-  function selectProjectEditorTab(form, id) {
-    form.querySelectorAll('[data-editor-panel]').forEach((panel) => { panel.hidden = panel.dataset.editorPanel !== id; });
-    form.querySelectorAll('[role="tab"]').forEach((tab) => {
-      const selected = tab.id === `project-tab-${id}`;
-      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
-      tab.tabIndex = selected ? 0 : -1;
-    });
+    return form;
   }
 
   async function archiveProject(project) {
