@@ -3,6 +3,22 @@
    ========================================================================== */
 
 .admin-body {
+  --background: #071014;
+  --background-secondary: #0B171B;
+  --surface: rgba(22, 42, 44, 0.62);
+  --surface-hover: rgba(31, 59, 57, 0.8);
+  --white: #F4F7F3;
+  --text: #F4F7F3;
+  --muted: #A5B1AD;
+  --lime: #C9FF20;
+  --emerald: #33E891;
+  --cyan: #72F1ED;
+  --ink: #06110C;
+  --line: rgba(207, 235, 223, 0.14);
+  --line-strong: rgba(207, 235, 223, 0.32);
+  --border: rgba(207, 235, 223, 0.25);
+  --font-display: "Manrope", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Manrope", "Inter", "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-sans);
   --admin-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   background: var(--background);
