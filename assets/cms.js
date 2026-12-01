@@ -294,11 +294,13 @@
 
   function serviceCard(service, index) {
     const icon = SERVICE_ICONS[index % SERVICE_ICONS.length];
+    const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
+    const href = isClean ? `/services/${encodeURIComponent(service.slug)}` : `service.html?slug=${encodeURIComponent(service.slug)}`;
     const foot = el(
       'div',
       { class: 'service-foot' },
       el('span', { text: (service.included || []).slice(0, 3).join(' · ') }),
-      el('a', { class: 'service-more', href: `service.html?slug=${service.slug}` }, 'Details', el('span', { 'aria-hidden': 'true', text: '↗' }))
+      el('a', { class: 'service-more', href }, 'Details', el('span', { 'aria-hidden': 'true', text: '↗' }))
     );
     return el(
       'article',
@@ -307,7 +309,7 @@
         el('span', { class: 'service-icon', 'aria-hidden': 'true', html: icon }),
         el('span', { class: 'service-num mono', text: String(index + 1).padStart(2, '0') })
       ),
-      el('h3', {}, el('a', { href: `service.html?slug=${service.slug}` }, service.name)),
+      el('h3', {}, el('a', { href }, service.name)),
       el('p', { text: service.summary }),
       foot
     );
@@ -324,8 +326,8 @@
 
   function toolCard(tool) {
     let cleanIcon = tool.icon && tool.icon.startsWith('/') ? tool.icon.slice(1) : tool.icon;
-    if (cleanIcon && cleanIcon.startsWith('assets/tools/') && !cleanIcon.includes('?')) {
-      cleanIcon += '?v=20261201k';
+    if (cleanIcon && cleanIcon.startsWith('assets/tools/')) {
+      cleanIcon = cleanIcon.split('?')[0] + '?v=20261201s';
     }
     let iconEl;
     if (cleanIcon) {

@@ -522,15 +522,15 @@ html.has-reveal .section-head[data-reveal].is-in .section-label .rule {
 .btn:hover .arr { transform: translate(2px, -2px); }
 
 .btn-primary {
-  background: linear-gradient(135deg, #6D4E3A 0%, #9C6F52 52%, #CFA077 100%);
-  color: #FFF9F2;
-  border-color: rgba(232, 208, 184, 0.38);
+  background: linear-gradient(135deg, #5A3E2D 0%, #6D4E3A 54%, #876047 100%);
+  color: #FFF8F1;
+  border-color: rgba(216, 170, 128, 0.45);
   box-shadow: 0 16px 36px -14px rgba(109, 78, 58, .92);
 }
 .btn-primary:hover {
   transform: translateY(-2px);
-  background: linear-gradient(135deg, #7D5B44 0%, #AE7F60 50%, #DFB28A 100%);
-  box-shadow: 0 22px 46px -14px rgba(168, 120, 86, .75);
+  background: linear-gradient(135deg, #6D4E3A 0%, #835D45 55%, #9B7054 100%);
+  box-shadow: 0 22px 46px -14px rgba(109, 78, 58, .85);
 }
 
 .btn-ghost {

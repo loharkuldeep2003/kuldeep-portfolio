@@ -2663,8 +2663,13 @@
     form.addEventListener('input', () => { state.projectDirty = true; saveHint.textContent = 'Unsaved changes'; });
     form.addEventListener('change', () => { state.projectDirty = true; saveHint.textContent = 'Unsaved changes'; syncVisibilityPills(); });
 
+    let isSavingProject = false;
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (isSavingProject) return;
+      isSavingProject = true;
+      const saveBtns = [...form.querySelectorAll('.pe-header-actions button[type="button"], .editor-sticky-actions button')].filter((b) => /Save|Publish|Draft/i.test(b.textContent || ''));
+      saveBtns.forEach((b) => { b.disabled = true; });
       message.textContent = '';
       const payload = {
         title: title.value,
@@ -2708,6 +2713,9 @@
         renderTab();
       } catch (err) {
         message.textContent = err.message;
+      } finally {
+        isSavingProject = false;
+        saveBtns.forEach((b) => { b.disabled = false; });
       }
     });
 
@@ -2810,6 +2818,24 @@
     const picker = mediaPicker(cover);
     const serviceCoverInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif', hidden: true });
     const serviceUploadBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '↑ Upload cover image', onclick: () => serviceCoverInput.click() });
+    const coverPreviewImg = h('img', { alt: coverAlt.value || name.value || 'Service cover preview' });
+    const coverPreviewEmpty = h('span', { class: 'a-row-meta', text: 'No cover image selected yet.' });
+    const coverPreviewBox = h('div', { class: 'se-cover-preview' }, coverPreviewImg, coverPreviewEmpty);
+    const syncCoverPreview = () => {
+      const val = (cover.value || '').trim();
+      if (val) {
+        coverPreviewImg.src = adminMediaUrl(val);
+        coverPreviewImg.hidden = false;
+        coverPreviewEmpty.hidden = true;
+      } else {
+        coverPreviewImg.hidden = true;
+        coverPreviewEmpty.hidden = false;
+      }
+    };
+    syncCoverPreview();
+    cover.addEventListener('input', syncCoverPreview);
+    if (picker) picker.addEventListener('change', syncCoverPreview);
+
     serviceCoverInput.addEventListener('change', async () => {
       const file = serviceCoverInput.files && serviceCoverInput.files[0];
       if (!file) return;
@@ -2824,7 +2850,8 @@
           cover.value = res.media.url;
           if (!coverAlt.value.trim()) coverAlt.value = res.media.alt || '';
           if (picker) picker.value = res.media.url;
-          toast('Service cover uploaded and saved to Media Library.');
+          syncCoverPreview();
+          toast('Successfully uploaded cover image to Media Library.');
         }
       } catch (err) {
         toast(err.message || 'Cover upload failed.', true);
@@ -2835,37 +2862,89 @@
       }
     });
 
-    const form = h('form', { class: 'a-form editor-form' },
-      h('div', { class: 'a-card-head' }, h('h2', { text: isNew ? 'New service' : `Edit — ${service.name}` })),
-      h('details', { class: 'a-card editor-section', open: true }, h('summary', { text: 'Service details' }),
+    const serviceTabDefs = [
+      { id: 'details', label: 'Details' },
+      { id: 'offer', label: 'Offer & Process' },
+      { id: 'media', label: 'Media' },
+      { id: 'seo', label: 'SEO & Publishing' }
+    ];
+    let activeServiceTab = 'details';
+    const servicePanels = {
+      details: h('div', { class: 'a-form se-panel' },
         h('div', { class: 'row' }, field('Service name', name, null, true), field('Slug', slug)),
-        field('Short summary', summary), field('Full description', description)
+        field('Short summary', summary),
+        field('Full description', description)
       ),
-      h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Offer & process' }),
+      offer: h('div', { class: 'a-form se-panel' },
         h('div', { class: 'row' }, field('What is included', included, 'One per line.'), field('Ideal client / project', idealFor)),
         field('Process steps', process, 'One per line as “Title | Description”.'),
         h('div', { class: 'row' }, field('Price label', priceLabel, 'Use “Request a quote” rather than inventing a price.'), field('CTA label', ctaLabel), field('CTA link', ctaHref)),
         field('Related projects', relatedProjects, 'Comma-separated project slugs.')
       ),
-      h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Cover image' }),
+      media: h('div', { class: 'a-form se-panel' },
+        coverPreviewBox,
         h('div', { class: 'row' }, field('Cover image URL', cover), picker ? field('Media library', picker) : null),
-        h('div', { class: 'a-actions', style: 'margin: 14px 0 16px;' }, serviceUploadBtn, serviceCoverInput),
+        h('div', { class: 'a-actions', style: 'margin: 6px 0 8px;' }, serviceUploadBtn, serviceCoverInput),
         field('Cover alt text', coverAlt)
       ),
-      h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Search & publishing' }),
+      seo: h('div', { class: 'a-form se-panel' },
         h('div', { class: 'row' }, field('SEO title', seoTitle), field('SEO description', seoDescription)),
         h('div', { class: 'row' }, field('Order', order), field('Status', status))
+      )
+    };
+    const serviceTabButtons = serviceTabDefs.map((tabDef) => h('button', {
+      type: 'button',
+      role: 'tab',
+      class: 'se-tab-btn',
+      text: tabDef.label,
+      onclick: () => setServiceTab(tabDef.id)
+    }));
+    const serviceTabsBar = h('div', { class: 'se-tabs', role: 'tablist', 'aria-label': 'Service editor sections' }, ...serviceTabButtons);
+    const setServiceTab = (nextId) => {
+      activeServiceTab = nextId;
+      serviceTabDefs.forEach((tabDef, idx) => {
+        const isActive = tabDef.id === activeServiceTab;
+        serviceTabButtons[idx].classList.toggle('is-active', isActive);
+        serviceTabButtons[idx].setAttribute('aria-selected', String(isActive));
+        servicePanels[tabDef.id].hidden = !isActive;
+      });
+    };
+    setServiceTab('details');
+
+    const saveServiceBtn = h('button', { class: 'a-btn primary', type: 'submit', text: isNew ? 'Create service' : 'Save changes' });
+    const form = h('form', { class: 'a-form editor-form' },
+      h('div', { class: 'a-card-head' },
+        h('div', {},
+          h('h2', { text: isNew ? 'New service' : `Edit — ${service.name}` }),
+          h('p', { text: 'Organised into clear tabs; your changes stay intact across tabs until saved.' })
+        ),
+        !isNew ? h('a', { class: 'a-btn a-btn-sm', href: `/services/${service.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview ↗' }) : null
       ),
+      serviceTabsBar,
+      servicePanels.details,
+      servicePanels.offer,
+      servicePanels.media,
+      servicePanels.seo,
       message,
       h('div', { class: 'a-actions editor-sticky-actions' },
-        h('button', { class: 'a-btn primary', type: 'submit', text: isNew ? 'Create service' : 'Save changes' }),
+        saveServiceBtn,
         h('button', { class: 'a-btn', type: 'button', text: 'Cancel', onclick: () => { state.serviceId = null; renderTab(); } })
       )
     );
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (saveServiceBtn.disabled) return;
       message.textContent = '';
+      if (!name.value.trim()) {
+        setServiceTab('details');
+        message.textContent = 'Service name is required.';
+        name.focus();
+        return;
+      }
+      const origText = saveServiceBtn.textContent;
+      saveServiceBtn.disabled = true;
+      saveServiceBtn.textContent = 'Saving…';
       const payload = {
         name: name.value,
         slug: slug.value,
@@ -2904,6 +2983,9 @@
         renderTab();
       } catch (err) {
         message.textContent = err.message;
+      } finally {
+        saveServiceBtn.disabled = false;
+        saveServiceBtn.textContent = origText;
       }
     });
 
@@ -3927,6 +4009,7 @@
       footerBuiltNote: input('footerBuiltNote', footer.builtNote)
     };
     const message = h('p', { class: 'auth-note', 'aria-live': 'polite', text: '' });
+    let saveContentBtn = null;
 
     const form = h('form', { class: 'a-form editor-form' },
       h('details', { class: 'a-card editor-section', open: true },
@@ -3959,11 +4042,14 @@
         h('div', { class: 'row' }, field('Statement note', fields.footerStatementNote), field('Copyright', fields.footerCopyright), field('Built note', fields.footerBuiltNote))
       ),
       message,
-      h('div', { class: 'a-actions editor-sticky-actions' }, h('button', { class: 'a-btn primary', type: 'submit', text: 'Save content' }))
+      h('div', { class: 'a-actions editor-sticky-actions' }, (saveContentBtn = h('button', { class: 'a-btn primary', type: 'submit', text: 'Save content' })))
     );
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (saveContentBtn.disabled) return;
+      saveContentBtn.disabled = true;
+      saveContentBtn.textContent = 'Saving…';
       message.textContent = '';
       try {
         await api('/api/admin/content', {
@@ -4021,6 +4107,9 @@
         renderTab();
       } catch (err) {
         message.textContent = err.message;
+      } finally {
+        saveContentBtn.disabled = false;
+        saveContentBtn.textContent = 'Save content';
       }
     });
 
@@ -4032,6 +4121,7 @@
   function renderNavigation() {
     const nav = state.data.nav;
     const primary = textarea('primary', nav.primary.map((link) => `${link.label} | ${link.href}`).join('\n'), { rows: 5 });
+    let saveNavBtn = null;
     const footerCols = textarea(
       'footerCols',
       nav.footer
@@ -4051,11 +4141,14 @@
         field('Columns', footerCols, 'Example: ## Navigate followed by Work | /#work')
       ),
       message,
-      h('div', { class: 'a-actions' }, h('button', { class: 'a-btn primary', type: 'submit', text: 'Save navigation' }))
+      h('div', { class: 'a-actions' }, (saveNavBtn = h('button', { class: 'a-btn primary', type: 'submit', text: 'Save navigation' })))
     );
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (saveNavBtn.disabled) return;
+      saveNavBtn.disabled = true;
+      saveNavBtn.textContent = 'Saving…';
       message.textContent = '';
       const primaryLinks = lines(primary.value).map((line) => {
         const idx = line.indexOf('|');
@@ -4089,6 +4182,9 @@
         renderTab();
       } catch (err) {
         message.textContent = err.message;
+      } finally {
+        saveNavBtn.disabled = false;
+        saveNavBtn.textContent = 'Save navigation';
       }
     });
 
@@ -4106,6 +4202,7 @@
     const noindex = h('input', { type: 'checkbox', checked: seo.noindex });
     const message = h('p', { class: 'auth-note', 'aria-live': 'polite', text: '' });
     const picker = mediaPicker(shareImage);
+    const saveSeoBtn = h('button', { class: 'a-btn primary', type: 'submit', text: 'Save settings' });
 
     const form = h('form', { class: 'a-form' },
       h('section', { class: 'a-card' },
@@ -4116,12 +4213,15 @@
         field('Canonical site URL', canonicalBase, 'Optional. Used for sitemap links when the site is deployed.'),
         h('label', { class: 'a-check' }, noindex, h('span', { text: 'Ask search engines not to index this site (adds noindex and blocks robots.txt).' })),
         message,
-        h('div', { class: 'a-actions' }, h('button', { class: 'a-btn primary', type: 'submit', text: 'Save settings' }))
+        h('div', { class: 'a-actions' }, saveSeoBtn)
       )
     );
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (saveSeoBtn.disabled) return;
+      saveSeoBtn.disabled = true;
+      saveSeoBtn.textContent = 'Saving…';
       message.textContent = '';
       try {
         await api('/api/admin/content', {
@@ -4141,6 +4241,9 @@
         renderTab();
       } catch (err) {
         message.textContent = err.message;
+      } finally {
+        saveSeoBtn.disabled = false;
+        saveSeoBtn.textContent = 'Save settings';
       }
     });
 
@@ -4244,31 +4347,38 @@
     const confirm = input('confirmPassword', '', { type: 'password', autocomplete: 'new-password' });
     const pwMessage = h('p', { class: 'auth-note', 'aria-live': 'polite', text: '' });
 
+    const updatePwBtn = h('button', { class: 'a-btn primary', type: 'submit', text: 'Update password' });
     const pwForm = h('form', { class: 'a-form' },
       field('Current password', current, null, true),
       h('div', { class: 'row' }, field('New password', next, 'At least 12 characters with upper case, lower case and a number.', true), field('Confirm new password', confirm, null, true)),
       pwMessage,
-      h('div', { class: 'a-actions' }, h('button', { class: 'a-btn primary', type: 'submit', text: 'Update password' }))
+      h('div', { class: 'a-actions' }, updatePwBtn)
     );
 
     pwForm.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (updatePwBtn.disabled) return;
       pwMessage.textContent = '';
       if (next.value !== confirm.value) {
         pwMessage.textContent = 'Passwords do not match.';
         return;
       }
+      updatePwBtn.disabled = true;
+      updatePwBtn.textContent = 'Updating…';
       try {
         await api('/api/admin/account/password', {
           method: 'POST',
           body: JSON.stringify({ currentPassword: current.value, newPassword: next.value })
         });
         pwForm.reset();
-        toast('Password updated. Other sessions were signed out.');
+        toast('Password updated successfully. Other sessions were signed out.');
         await loadData();
         renderTab();
       } catch (err) {
         pwMessage.textContent = err.message;
+      } finally {
+        updatePwBtn.disabled = false;
+        updatePwBtn.textContent = 'Update password';
       }
     });
 

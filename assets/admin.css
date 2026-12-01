@@ -205,7 +205,7 @@
 .dash-side-link:hover { color: var(--lime); }
 .dash-email { font-size: 9px; letter-spacing: 0.08em; color: var(--muted); margin-top: 8px; word-break: break-all; }
 
-.dash-main { padding: clamp(20px, 3vw, 36px); min-width: 0; }
+.dash-main { padding: clamp(14px, 3vw, 36px); min-width: 0; }
 
 .dash-top {
   display: flex;
@@ -898,6 +898,68 @@
 }
 @media (max-width: 680px) {
   .reviews-page-heading, .project-detail-page-heading { flex-direction: column; }
+  .account-page-heading { flex-direction: column; }
+  .account-security-overview .a-grid { grid-template-columns: minmax(0, 1fr); }
+  .review-create-form .row { grid-template-columns: minmax(0, 1fr); }
+  .review-list-heading { flex-direction: column; align-items: stretch; }
+  .review-admin-head { flex-wrap: wrap; }
+  .review-admin-head > div:nth-last-of-type(1) { justify-items: start; }
+  .project-detail-media-layout,
+  .project-detail-sidebar,
+  .project-rating-overview,
+  .project-detail-read-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.a-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
+.a-row-main { flex: 1 1 200px; min-width: 0; }
+
+/* Service Editor Tabbed Sections */
+.se-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(207, 235, 223, 0.14);
+  border-radius: 12px;
+  background: rgba(7, 16, 20, 0.55);
+}
+.se-tab-btn {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #A5B1AD;
+  font: 600 12.5px var(--font-sans);
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.se-tab-btn:hover { color: #F4F7F3; background: rgba(255, 255, 255, 0.04); }
+.se-tab-btn.is-active {
+  border-color: rgba(201, 255, 32, 0.45);
+  background: rgba(201, 255, 32, 0.12);
+  color: #C9FF20;
+}
+.se-panel[hidden] { display: none !important; }
+.se-cover-preview {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  max-height: 260px;
+  padding: 12px;
+  border: 1px dashed rgba(207, 235, 223, 0.18);
+  border-radius: 12px;
+  background: #071013;
+  overflow: hidden;
+}
+.se-cover-preview img {
+  width: 100%;
+  max-height: 230px;
+  object-fit: contain;
+  border-radius: 8px;
+  display: block;
+}
   .reviews-workspace { gap: 12px; }
   .review-create-form .row, .project-detail-read-grid { grid-template-columns: minmax(0,1fr); }
   .review-list-heading { align-items: stretch; flex-direction: column; }
