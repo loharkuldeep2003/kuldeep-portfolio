@@ -296,7 +296,10 @@
   }
 
   function toolCard(tool) {
-    const cleanIcon = tool.icon && tool.icon.startsWith('/') ? tool.icon.slice(1) : tool.icon;
+    let cleanIcon = tool.icon && tool.icon.startsWith('/') ? tool.icon.slice(1) : tool.icon;
+    if (cleanIcon && cleanIcon.startsWith('assets/tools/') && !cleanIcon.includes('?')) {
+      cleanIcon += '?v=20261201c';
+    }
     let iconEl;
     if (cleanIcon) {
       iconEl = el('img', {
