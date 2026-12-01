@@ -8,7 +8,7 @@ const dbModule = require('./db');
 const auth = require('./auth');
 const totp = require('./totp');
 const mediaStorage = require('./storage');
-const ai = require('./ai');
+
 
 const ROOT = dbModule.ROOT;
 const UPLOAD_DIR = path.join(ROOT, 'uploads');
@@ -859,37 +859,8 @@ async function submitContactEnquiry(req, body) {
   db.enquiries.unshift(enquiry);
   audit(enquiry.email, 'contact.submitted', 'enquiry', enquiry.id, enquiry.service);
 
-  // If Supabase remote store is active, sync into contact_enquiries table
-  if (process.env.DATA_STORE === 'supabase' && process.env.SUPABASE_URL) {
-    try {
-      const url = new URL('/rest/v1/contact_enquiries', process.env.SUPABASE_URL);
-      const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-      if (key) {
-        await fetch(url, {
-          method: 'POST',
-          headers: {
-            apikey: key,
-            ...(!key.startsWith('sb_secret_') ? { Authorization: `Bearer ${key}` } : {}),
-            'Content-Type': 'application/json',
-            Prefer: 'return=minimal'
-          },
-          body: JSON.stringify({
-            id: enquiry.id,
-            name: enquiry.name,
-            email: enquiry.email,
-            service: enquiry.service,
-            budget: enquiry.budget,
-            message: enquiry.message,
-            status: 'unread',
-            ip: hash,
-            user_agent: enquiry.userAgent,
-            created_at: enquiry.createdAt
-          }),
-          signal: AbortSignal.timeout(5000)
-        });
-      }
-    } catch {}
-  }
+  // Mirror the enquiry into the Supabase contact_enquiries table when that datastore is active.
+  await dbModule.mirrorContactEnquiry(enquiry);
 
   return { ok: true, message: 'Thank you! Your message has been sent to Kuldeep.', id: enquiry.id };
 }
@@ -1402,19 +1373,6 @@ async function handleAdminApi(req, res, url) {
   if (p === '/api/admin/session' && req.method === 'GET') {
     await auth.rememberLegacySession(req, res, found);
     return sendJson(res, 200, adminSnapshot(found));
-  }
-
-  if (p === '/api/admin/ai/draft' && req.method === 'POST') {
-    const body = await readJson(req, 32 * 1024);
-    const result = await ai.draftCopy({
-      kind: body.kind,
-      brief: body.brief,
-      tone: body.tone,
-      maxTokens: body.maxTokens
-    });
-    audit(found.admin.email, 'ai.draft', 'content', null, result.model);
-    await dbModule.save();
-    return sendJson(res, 200, { ok: true, ...result });
   }
 
   if (p === '/api/admin/backup' && req.method === 'GET') {
