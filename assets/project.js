@@ -459,13 +459,7 @@
 
     const reviewHost = el('div');
     root.append(
-      hero,
-      showcase,
-      storySection,
-      gallerySection,
-      navBlock,
-      moreSection,
-      reviewHost
+      ...[hero, showcase, storySection, gallerySection, navBlock, moreSection, reviewHost].filter(Boolean)
     );
     renderReviews(reviewHost, data);
     renderImageComments(reviewHost, data);
@@ -473,13 +467,15 @@
 
   function renderMissing(message) {
     root.textContent = '';
+    const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
+    const backHref = isClean ? '/#work' : 'index.html#work';
     root.append(
       el(
         'div',
         { class: 'state-box' },
         el('h1', { text: 'Project not found' }),
-        el('p', { text: message || 'This case study is unavailable or has not been published.' }),
-        el('a', { class: 'btn btn-primary', href: 'index.html#work' }, 'View selected work', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
+        el('p', { text: message && message !== 'Project not found.' ? message : 'This case study is unavailable or has not been published.' }),
+        el('a', { class: 'btn btn-primary', href: backHref }, 'View selected work', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
       )
     );
   }
