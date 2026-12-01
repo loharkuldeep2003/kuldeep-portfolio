@@ -347,10 +347,25 @@
       .map((item) => ({ value: item.url, label: item.alt || item.filename }));
   }
 
+  function refreshMediaPickerOptions(picker, includeVideos = false) {
+    if (!picker) return;
+    const prev = picker.value;
+    const items = (state.data.media || []).filter((item) => {
+      if (includeVideos) return true;
+      return item.kind !== 'video' && !String(item.mime || '').startsWith('video/');
+    });
+    picker.replaceChildren(
+      h('option', { value: '', text: includeVideos ? 'Choose image or video…' : 'Choose from media library…' }),
+      ...items.map((item) => h('option', {
+        value: item.url,
+        text: includeVideos ? `${item.kind || 'image'} · ${item.alt || item.filename}` : (item.alt || item.filename)
+      }))
+    );
+    if (prev && items.some((i) => i.url === prev)) picker.value = prev;
+  }
+
   function mediaPicker(targetInput) {
-    const options = mediaOptions();
-    if (!options.length) return null;
-    const picker = select('mediaPick', '', [{ value: '', label: 'Choose from media library…' }, ...options]);
+    const picker = select('mediaPick', '', [{ value: '', label: 'Choose from media library…' }, ...mediaOptions()]);
     picker.addEventListener('change', () => {
       if (picker.value) {
         targetInput.value = picker.value;
@@ -362,11 +377,11 @@
 
   function galleryMediaPicker(galleryInput) {
     const items = state.data.media || [];
-    if (!items.length) return null;
     const picker = select('galleryMediaPick', '', [{ value: '', label: 'Choose image or video…' }, ...items.map((item) => ({ value: item.url, label: `${item.kind || 'image'} · ${item.alt || item.filename}` }))]);
     const add = h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Add to gallery' });
     add.addEventListener('click', () => {
-      const item = items.find((entry) => entry.url === picker.value);
+      const latestItems = state.data.media || [];
+      const item = latestItems.find((entry) => entry.url === picker.value);
       if (!item) { toast('Choose media from the library first.', true); return; }
       const line = `${item.url} | ${item.alt || item.filename}`;
       const current = lines(galleryInput.value);
@@ -1140,32 +1155,151 @@
     const message = h('p', { class: 'auth-note', 'aria-live': 'polite', text: '' });
     const picker = mediaPicker(cover);
     const galleryPicker = galleryMediaPicker(gallery);
+    const galleryPickerSelect = galleryPicker ? galleryPicker.querySelector('select') : null;
+
+    const registerMediaLocally = (mediaItem) => {
+      if (!mediaItem || !mediaItem.url) return;
+      state.data.media = state.data.media || [];
+      if (!state.data.media.some((m) => m.id === mediaItem.id || m.url === mediaItem.url)) {
+        state.data.media.unshift(mediaItem);
+      }
+      refreshMediaPickerOptions(picker, false);
+      refreshMediaPickerOptions(galleryPickerSelect, true);
+    };
 
     const editorPreview = h('div', { class: 'project-preview-summary' },
       h('span', { class: 'project-preview-thumb' }, cover.value ? h('img', { src: adminMediaUrl(cover.value), alt: '' }) : h('span', { 'aria-hidden': 'true', text: 'KM' })),
       h('div', {}, h('strong', { text: title.value || 'Untitled project' }), h('p', { class: 'a-row-meta', text: `/${slug.value || 'project-slug'} · ${status.value}` }))
     );
-    const coverStage = h('div', { class: 'project-cover-stage' });
+    const coverStage = h('div', { class: 'project-cover-stage', role: 'button', tabindex: '0', title: 'Click or drop an image to upload cover (also saved to Media Library)' });
+    const coverFileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif', hidden: true });
+    const coverUploadStatus = h('p', { class: 'project-upload-status', hidden: true, text: '' });
+    const coverUploadBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '↑ Upload cover image', onclick: () => coverFileInput.click() });
+    const handleCoverFile = async (file) => {
+      if (!file) return;
+      if (file.size > 100 * 1024 * 1024) {
+        toast('Cover image must be 100 MB or smaller.', true);
+        return;
+      }
+      coverUploadBtn.disabled = true;
+      coverUploadStatus.hidden = false;
+      coverUploadStatus.textContent = `Uploading ${file.name} to Media Library…`;
+      try {
+        const cleanAlt = coverAlt.value.trim() || (title.value.trim() ? `${title.value.trim()} — Cover Artwork` : file.name.replace(/\.[^.]+$/, ''));
+        const collectionName = title.value.trim() || slug.value.trim() || '';
+        const res = await uploadMediaFile(file, cleanAlt, collectionName);
+        if (res && res.media) {
+          registerMediaLocally(res.media);
+          cover.value = res.media.url;
+          if (!coverAlt.value.trim()) coverAlt.value = res.media.alt || cleanAlt;
+          cover.dispatchEvent(new Event('input', { bubbles: true }));
+          if (picker) picker.value = res.media.url;
+          state.projectDirty = true;
+          toast('Cover uploaded and saved to Media Library.');
+        }
+      } catch (err) {
+        toast(err.message || 'Cover upload failed.', true);
+      } finally {
+        coverUploadBtn.disabled = false;
+        coverUploadStatus.hidden = true;
+        coverFileInput.value = '';
+      }
+    };
+    coverFileInput.addEventListener('change', () => handleCoverFile(coverFileInput.files && coverFileInput.files[0]));
+    coverStage.addEventListener('click', () => coverFileInput.click());
+    coverStage.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); coverFileInput.click(); }
+    });
+    coverStage.addEventListener('dragover', (e) => { e.preventDefault(); coverStage.classList.add('is-dragover'); });
+    coverStage.addEventListener('dragleave', () => coverStage.classList.remove('is-dragover'));
+    coverStage.addEventListener('drop', (e) => {
+      e.preventDefault();
+      coverStage.classList.remove('is-dragover');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleCoverFile(file);
+    });
+
     const refreshCoverStage = () => {
       coverStage.replaceChildren(
         cover.value
           ? h('img', { src: adminMediaUrl(cover.value), alt: coverAlt.value || `${title.value || 'Project'} cover preview`, loading: 'lazy' })
-          : h('div', { class: 'project-cover-stage-empty' }, h('span', { 'aria-hidden': 'true', text: '＋' }), h('span', { text: 'Choose a cover image' }))
+          : h('div', { class: 'project-cover-stage-empty' }, h('span', { 'aria-hidden': 'true', text: '＋' }), h('span', { text: 'Click or drop image to upload cover' }), h('small', { text: 'Saved automatically to Media Library' }))
       );
     };
     refreshCoverStage();
+
+    const galleryHeadingCount = h('h4', { text: `Project gallery (${lines(gallery.value).length})` });
+    const galleryFileInput = h('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime', hidden: true });
+    const galleryUploadStatus = h('p', { class: 'project-upload-status', hidden: true, text: '' });
+    const galleryUploadBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '↑ Upload images / videos', onclick: () => galleryFileInput.click() });
+    galleryFileInput.addEventListener('change', async () => {
+      const files = Array.from(galleryFileInput.files || []);
+      if (!files.length) return;
+      galleryUploadBtn.disabled = true;
+      galleryUploadStatus.hidden = false;
+      let addedCount = 0;
+      const collectionName = title.value.trim() || slug.value.trim() || '';
+      try {
+        for (let i = 0; i < files.length; i += 1) {
+          const file = files[i];
+          galleryUploadStatus.textContent = `Uploading ${i + 1} of ${files.length}: ${file.name}…`;
+          const altLabel = title.value.trim() ? `${title.value.trim()} — ${file.name.replace(/\.[^.]+$/, '')}` : file.name.replace(/\.[^.]+$/, '');
+          const res = await uploadMediaFile(file, altLabel, collectionName);
+          if (res && res.media) {
+            registerMediaLocally(res.media);
+            const currentLines = lines(gallery.value);
+            const line = `${res.media.url} | ${res.media.alt || res.media.filename}`;
+            if (!currentLines.some((val) => val.startsWith(`${res.media.url} |`) || val === res.media.url)) {
+              gallery.value = [...currentLines, line].join('\n');
+              gallery.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            addedCount += 1;
+          }
+        }
+        if (addedCount) {
+          state.projectDirty = true;
+          toast(`${addedCount} file${addedCount === 1 ? '' : 's'} uploaded to gallery and Media Library.`);
+        }
+      } catch (err) {
+        toast(err.message || 'Gallery upload failed.', true);
+      } finally {
+        galleryUploadBtn.disabled = false;
+        galleryUploadStatus.hidden = true;
+        galleryFileInput.value = '';
+      }
+    });
+
     const galleryPreview = h('div', { class: 'project-gallery-preview' });
     const refreshGalleryPreview = () => {
       const items = lines(gallery.value).map((line) => {
         const [url, alt = ''] = line.split('|').map((part) => part.trim());
         return { url, alt };
       }).filter((item) => item.url);
+      galleryHeadingCount.textContent = `Project gallery (${items.length})`;
       galleryPreview.replaceChildren(...(items.length
-        ? items.map((item, index) => h('div', { class: 'project-gallery-preview-item', title: item.alt || `Gallery image ${index + 1}` },
-            h('img', { src: adminMediaUrl(item.url), alt: item.alt || `Gallery image ${index + 1}`, loading: 'lazy' }),
-            h('span', { text: String(index + 1) })
-          ))
-        : [h('p', { class: 'project-cover-stage-empty', text: 'Gallery images will appear here after you add them.' })]));
+        ? items.map((item, index) => {
+            const removeBtn = h('button', {
+              class: 'gallery-thumb-remove',
+              type: 'button',
+              title: 'Remove from this gallery (file stays in Media Library)',
+              'aria-label': `Remove gallery item ${index + 1}`,
+              text: '×',
+              onclick: () => {
+                const updated = lines(gallery.value).filter((_, idx) => idx !== index);
+                gallery.value = updated.join('\n');
+                gallery.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+            });
+            const isVid = /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(item.url);
+            return h('div', { class: 'project-gallery-preview-item', title: item.alt || `Gallery image ${index + 1}` },
+              isVid
+                ? h('video', { src: adminMediaUrl(item.url), muted: true, playsinline: true, preload: 'metadata' })
+                : h('img', { src: adminMediaUrl(item.url), alt: item.alt || `Gallery image ${index + 1}`, loading: 'lazy' }),
+              h('span', { text: String(index + 1) }),
+              removeBtn
+            );
+          })
+        : [h('p', { class: 'project-cover-stage-empty', text: 'Gallery images will appear here after you upload or add them.' })]));
     };
     refreshGalleryPreview();
     cover.addEventListener('input', refreshCoverStage);
@@ -1212,7 +1346,13 @@
       ),
       h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-media', role: 'tabpanel', 'aria-labelledby': 'project-tab-media', 'data-editor-panel': 'media', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Project media' }), h('p', { text: 'Set a featured cover and organize the images that tell this case study.' })),
         h('div', { class: 'project-cover-workspace' },
-          h('div', { class: 'project-cover-preview-card' }, h('div', { class: 'project-media-label', text: 'Featured cover' }), coverStage),
+          h('div', { class: 'project-cover-preview-card' },
+            h('div', { class: 'project-media-label', text: 'Featured cover' }),
+            coverStage,
+            coverFileInput,
+            h('div', { class: 'project-cover-stage-actions' }, coverUploadBtn),
+            coverUploadStatus
+          ),
           h('div', { class: 'project-cover-fields' },
             h('div', { class: 'project-media-label', text: 'Cover details' }),
             field('Cover image URL', cover, 'Main visual shown on the project card and page.'),
@@ -1221,7 +1361,11 @@
           )
         ),
         h('div', { class: 'project-gallery-editor' },
-          h('div', { class: 'project-gallery-heading' }, h('div', {}, h('h4', { text: `Project gallery (${lines(gallery.value).length})` }), h('p', { text: 'Add images or videos and keep their display order consistent.' }))),
+          h('div', { class: 'project-gallery-heading' },
+            h('div', {}, galleryHeadingCount, h('p', { text: 'Upload new images/videos (auto-saved to Media Library) or pick existing ones.' })),
+            h('div', { class: 'a-actions' }, galleryUploadBtn, galleryFileInput)
+          ),
+          galleryUploadStatus,
           galleryPreview,
           field('Gallery items', gallery, 'One per line as “URL | alt text”.'),
           galleryPicker ? field('Add from media library', galleryPicker, 'Video playback options stay with each item in the library.') : null
@@ -1433,6 +1577,32 @@
     const status = select('status', v('status', 'draft'), [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }]);
     const message = h('p', { class: 'auth-note', 'aria-live': 'polite', text: '' });
     const picker = mediaPicker(cover);
+    const serviceCoverInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif', hidden: true });
+    const serviceUploadBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '↑ Upload cover image', onclick: () => serviceCoverInput.click() });
+    serviceCoverInput.addEventListener('change', async () => {
+      const file = serviceCoverInput.files && serviceCoverInput.files[0];
+      if (!file) return;
+      serviceUploadBtn.disabled = true;
+      serviceUploadBtn.textContent = 'Uploading…';
+      try {
+        const res = await uploadMediaFile(file, coverAlt.value.trim() || name.value.trim() || file.name, name.value.trim() || 'Services');
+        if (res && res.media) {
+          state.data.media = state.data.media || [];
+          if (!state.data.media.some((m) => m.id === res.media.id)) state.data.media.unshift(res.media);
+          refreshMediaPickerOptions(picker, false);
+          cover.value = res.media.url;
+          if (!coverAlt.value.trim()) coverAlt.value = res.media.alt || '';
+          if (picker) picker.value = res.media.url;
+          toast('Service cover uploaded and saved to Media Library.');
+        }
+      } catch (err) {
+        toast(err.message || 'Cover upload failed.', true);
+      } finally {
+        serviceUploadBtn.disabled = false;
+        serviceUploadBtn.textContent = '↑ Upload cover image';
+        serviceCoverInput.value = '';
+      }
+    });
 
     const form = h('form', { class: 'a-form editor-form' },
       h('div', { class: 'a-card-head' }, h('h2', { text: isNew ? 'New service' : `Edit — ${service.name}` })),
@@ -1447,7 +1617,9 @@
         field('Related projects', relatedProjects, 'Comma-separated project slugs.')
       ),
       h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Cover image' }),
-        h('div', { class: 'row' }, field('Cover image URL', cover), picker ? field('Media library', picker) : null), field('Cover alt text', coverAlt)
+        h('div', { class: 'row' }, field('Cover image URL', cover), picker ? field('Media library', picker) : null),
+        h('div', { class: 'a-actions', style: 'margin-bottom: 12px;' }, serviceUploadBtn, serviceCoverInput),
+        field('Cover alt text', coverAlt)
       ),
       h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Search & publishing' }),
         h('div', { class: 'row' }, field('SEO title', seoTitle), field('SEO description', seoDescription)),
