@@ -3536,171 +3536,7 @@ html[data-motion="off"] .process-step { opacity: 1; transform: none; }
   }
 }
 
-/* ==========================================================================
-   2026 DESIGN-BUILD INTRO + DECORATIVE CURSOR LAYER
-   Palette limited to #FFFFFF, #000000, #D8AA80.
-   Everything here is pointer-events:none and aria-hidden via its container.
-   ========================================================================== */
-
-.km-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-/* Construction guides */
-.km-guide {
-  position: absolute;
-  display: block;
-  pointer-events: none;
-  opacity: 0;
-  background: rgba(255, 255, 255, .16);
-  transition: opacity .55s var(--ease), transform .75s var(--ease);
-}
-.km-guide--v { width: 1px; transform: scaleY(.35); transform-origin: top center; }
-.km-guide--h { height: 1px; transform: scaleX(.4); transform-origin: left center; }
-.km-guide.is-on { opacity: 1; transform: none; }
-
-.km-mark {
-  position: absolute;
-  display: block;
-  width: 9px;
-  height: 9px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .4s ease;
-}
-.km-mark::before,
-.km-mark::after {
-  content: "";
-  position: absolute;
-  background: #D8AA80;
-}
-.km-mark::before { left: 4px; top: 0; width: 1px; height: 9px; }
-.km-mark::after { left: 0; top: 4px; width: 9px; height: 1px; }
-.km-mark.is-on { opacity: .9; }
-.km-mark--wide {
-  width: 44px;
-  height: 1px;
-  background: rgba(216, 170, 128, .75);
-}
-.km-mark--wide::before { left: 0; top: -3px; width: 1px; height: 7px; }
-.km-mark--wide::after { display: none; }
-
-/* Selection frames */
-.km-select {
-  position: absolute;
-  display: block;
-  border: 1px solid rgba(216, 170, 128, .75);
-  border-radius: 2px;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(1.012);
-  transition: opacity .3s ease, transform .45s var(--ease);
-}
-.km-select.is-on { opacity: 1; transform: none; }
-.km-select::before,
-.km-select::after {
-  content: "";
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border: 1px solid #D8AA80;
-}
-.km-select::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
-.km-select::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
-.km-select--white { border-color: rgba(255, 255, 255, .5); }
-.km-select--white::before,
-.km-select--white::after { border-color: rgba(255, 255, 255, .8); }
-.km-select--sect { border-color: rgba(216, 170, 128, .45); border-radius: 20px; }
-.km-select--sect.km-select--white { border-color: rgba(255, 255, 255, .32); border-radius: 20px; }
-
-/* Ghost collaborator cursors — minimal pointer shape */
-.km-cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 3px;
-  opacity: 0;
-  pointer-events: none;
-  transition: transform .88s cubic-bezier(.2, .8, .2, 1), opacity .32s ease;
-  will-change: transform;
-  z-index: 35;
-}
-.km-cursor.is-on { opacity: 1; }
-.km-cursor svg {
-  display: block;
-  width: 17px;
-  height: 20px;
-  overflow: visible;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5));
-}
-.km-cursor svg path {
-  fill: #FFFFFF;
-  stroke: #000000;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-}
-.km-cursor--lime svg path { fill: #D8AA80; stroke: #000000; stroke-width: 1.2; }
-.km-cursor--black svg path { fill: #000000; stroke: #FFFFFF; stroke-width: 1.2; }
-
-.km-cursor-tag {
-  margin-top: 13px;
-  padding: 3px 6px;
-  border: 1px solid rgba(255, 255, 255, .34);
-  border-radius: 3px;
-  background: #000000;
-  color: #FFFFFF;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 400;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.km-cursor--lime .km-cursor-tag { color: #D8AA80; border-color: rgba(216, 170, 128, .5); }
-.km-cursor--black .km-cursor-tag { color: #FFFFFF; border-color: rgba(255, 255, 255, .45); }
-
-/* Skip control */
-.km-skip {
-  position: fixed;
-  right: 22px;
-  bottom: 22px;
-  z-index: 120;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border: 1px solid rgba(255, 255, 255, .3);
-  border-radius: 100px;
-  background: rgba(0, 0, 0, .72);
-  color: #FFFFFF;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color .25s ease, border-color .25s ease, background .25s ease;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-.km-skip:hover { color: #D8AA80; border-color: rgba(216, 170, 128, .6); }
-.km-skip:focus-visible { outline: 2px solid #D8AA80; outline-offset: 3px; }
-.km-skip kbd {
-  padding: 1px 4px;
-  border: 1px solid rgba(255, 255, 255, .28);
-  border-radius: 3px;
-  font-family: inherit;
-  font-size: 8px;
-  color: rgba(255, 255, 255, .72);
-}
-
-/* Tab hidden: pause ambient loops and intro choreography */
+/* Tab hidden: pause ambient loops */
 html.is-page-hidden .bg-grid,
 html.is-page-hidden .bg-glow,
 html.is-page-hidden .bg-scan,
@@ -3708,9 +3544,8 @@ html.is-page-hidden .particles span,
 html.is-page-hidden .orbit,
 html.is-page-hidden .portrait-aura,
 html.is-page-hidden .about-orbit { animation-play-state: paused !important; }
-html.is-page-hidden .km-cursor { transition: none; }
 
-/* Reduced motion / touch / mobile: no intro, no decorative cursors, instant accessibility */
+/* Reduced motion: instant accessibility */
 @media (prefers-reduced-motion: reduce) {
   html.has-reveal [data-reveal] {
     opacity: 1 !important;
@@ -3718,16 +3553,8 @@ html.is-page-hidden .km-cursor { transition: none; }
     scale: 1 !important;
     transition: none !important;
   }
-  .km-layer,
-  .km-skip,
   .cursor-glow { display: none !important; }
 }
-@media (hover: none), (pointer: coarse), (max-width: 768px) {
-  .km-layer,
-  .km-skip { display: none !important; }
-}
-
-
 
 /* ---------- CMS project links + service detail links ---------- */
 .project { cursor: pointer; }
