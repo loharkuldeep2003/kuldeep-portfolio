@@ -139,9 +139,6 @@
     const contactNote = document.querySelector('#contact .section-head .section-note');
     if (contactNote && contact.note) contactNote.textContent = contact.note;
 
-    const badge = document.querySelector('.avail-badge span:last-child');
-    if (badge && content.availabilityBadge) badge.textContent = content.availabilityBadge;
-
     const footer = content.footer || {};
     const footerDesc = document.querySelector('.footer-brand > p');
     if (footerDesc && footer.description) footerDesc.textContent = footer.description;
@@ -188,8 +185,18 @@
 
   function renderNav(nav) {
     if (!nav) return;
-    const primaryLinks = Array.isArray(nav.primary) ? nav.primary.slice() : [];
-    if (!primaryLinks.some((link) => link.href === 'reviews.html')) primaryLinks.splice(Math.min(2, primaryLinks.length), 0, { label: 'Client reviews', href: '/reviews' });
+    const isExcludedTopLink = (link) => {
+      const label = String(link && link.label || '').trim().toLowerCase();
+      const href = String(link && link.href || '').trim().toLowerCase();
+      return label === 'client reviews' || href.includes('reviews');
+    };
+    const primaryLinks = (Array.isArray(nav.primary) ? nav.primary : []).filter((link) => {
+      if (isExcludedTopLink(link)) return false;
+      const label = String(link && link.label || '').trim().toLowerCase();
+      const href = String(link && link.href || '').trim().toLowerCase();
+      if (label === 'contact' || href.includes('contact')) return false;
+      return true;
+    });
     const primary = document.querySelector('.site-nav');
     if (primary) {
       primary.textContent = '';
@@ -198,7 +205,9 @@
     const mobile = document.querySelector('.mobile-menu nav');
     if (mobile) {
       mobile.textContent = '';
-      primaryLinks.forEach((link, index) => {
+      const mobileLinks = primaryLinks.slice();
+      mobileLinks.push({ label: 'Contact', href: '#contact' });
+      mobileLinks.forEach((link, index) => {
         mobile.append(
           el('a', { class: 'menu-link', href: link.href }, document.createTextNode(link.label + ' '), el('span', { text: String(index + 1).padStart(2, '0') }))
         );
@@ -209,7 +218,7 @@
       footerColumns.querySelectorAll('.footer-col').forEach((col) => col.remove());
       nav.footer.forEach((column) => {
         const list = el('ul');
-        (column.links || []).forEach((link) => {
+        (column.links || []).filter((link) => !isExcludedTopLink(link)).forEach((link) => {
           const external = /^https?:/i.test(link.href);
           list.append(
             el('li', {},
@@ -335,17 +344,27 @@
     applyContent(data.content);
     applySeo(data.seo);
 
+    const isHome = location.pathname === '/' || location.pathname.endsWith('/index.html') || location.pathname === '';
+    const isFile = location.protocol === 'file:';
+    const homePrefix = isHome ? '' : (isFile ? 'index.html' : '/');
+    const contactTarget = `${homePrefix}#contact`;
+    const workTarget = `${homePrefix}#work`;
+    const aboutTarget = `${homePrefix}#about`;
+
     const destination = (href) => ({
-      '/services': 'services.html',
-      '/contact': 'contact.html',
-      '/reviews': 'reviews.html',
-      '#services': 'services.html',
-      '/#services': 'services.html',
-      '#contact': 'contact.html',
-      '/#contact': 'contact.html',
-      '/#work': 'index.html#work',
-      '/#about': 'index.html#about',
-      '/': 'index.html'
+      '/services': isFile ? 'services.html' : '/services',
+      '#services': isFile ? 'services.html' : '/services',
+      '/#services': isFile ? 'services.html' : '/services',
+      '/contact': contactTarget,
+      'contact.html': contactTarget,
+      '#contact': contactTarget,
+      '/#contact': contactTarget,
+      '/reviews': isFile ? 'reviews.html' : '/reviews',
+      '#work': workTarget,
+      '/#work': workTarget,
+      '#about': aboutTarget,
+      '/#about': aboutTarget,
+      '/': isFile ? 'index.html' : '/'
     }[href] || href);
 
     if (data.nav) {

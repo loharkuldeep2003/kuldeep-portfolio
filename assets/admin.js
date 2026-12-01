@@ -57,7 +57,7 @@
     { id: 'services', label: 'Services', kicker: 'Offer' },
     { id: 'tools', label: 'Toolkit', kicker: 'Creative stack' },
     { id: 'enquiries', label: 'Enquiries', kicker: 'Client inbox' },
-    { id: 'reviews', label: 'Reviews', kicker: 'Moderation' },
+    { id: 'reviews', label: 'Client reviews', kicker: 'Moderation' },
     { id: 'comments', label: 'Image comments', kicker: 'Moderation' },
     { id: 'media', label: 'Media', kicker: 'Library' },
     { id: 'content', label: 'Website content', kicker: 'Copy' },
@@ -752,8 +752,8 @@
     dashContent.append(
       h('section', { class: 'a-card' },
         h('div', { class: 'a-card-head' },
-          h('div', {}, h('h2', { text: 'Reviews awaiting moderation' }), h('p', { text: 'Only approved reviews appear on the public site.' })),
-          h('button', { class: 'a-btn', type: 'button', text: 'Open reviews' , onclick: () => { state.tab = 'reviews'; renderNav(); renderTab(); } })
+          h('div', {}, h('h2', { text: 'Client reviews awaiting moderation' }), h('p', { text: 'Only approved reviews appear on the public site.' })),
+          h('button', { class: 'a-btn', type: 'button', text: 'Open client reviews' , onclick: () => { state.tab = 'reviews'; renderNav(); renderTab(); } })
         ),
         pending.length
           ? h('div', { class: 'a-list' }, ...pending.map(reviewRowCompact))
@@ -1856,7 +1856,7 @@
     search.addEventListener('input', renderList);
     renderList();
     dashContent.append(
-      h('div', { class: 'reviews-page-heading' }, h('div', {}, h('p', { class: 'overview-eyebrow', text: 'CUSTOMER FEEDBACK' }), h('h2', { text: 'Reviews' }), h('p', { text: 'Add a testimonial, then approve and manage the reviews shown on your site.' })), h('a', { class: 'a-btn', href: '/#reviews', target: '_blank', rel: 'noopener', text: 'Public site ↗' })),
+      h('div', { class: 'reviews-page-heading' }, h('div', {}, h('p', { class: 'overview-eyebrow', text: 'CUSTOMER FEEDBACK' }), h('h2', { text: 'Client reviews' }), h('p', { text: 'Add a testimonial, then approve and manage the reviews shown on your case studies.' })), h('a', { class: 'a-btn', href: '/reviews', target: '_blank', rel: 'noopener', text: 'Open review form ↗' })),
       filterRow,
       h('div', { class: 'reviews-workspace' },
         h('section', { class: 'a-card review-create-card' }, form),

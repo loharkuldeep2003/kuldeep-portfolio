@@ -396,11 +396,12 @@ html.has-reveal .section-head[data-reveal].is-in .section-label .rule {
 
 .header-actions { display: flex; align-items: center; gap: 14px; flex: none; }
 
-.avail-badge {
+.avail-badge,
+.header-contact-btn {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 9px 15px;
+  padding: 9px 18px;
   border: 1px solid var(--border);
   border-radius: 100px;
   background: var(--surface);
@@ -408,13 +409,19 @@ html.has-reveal .section-head[data-reveal].is-in .section-label .rule {
   -webkit-backdrop-filter: blur(14px);
   font-family: var(--font-mono);
   font-size: 9.5px;
-  letter-spacing: .14em;
+  letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--white);
-  transition: border-color .3s ease, background .3s ease;
+  transition: border-color .3s ease, background .3s ease, color .3s ease;
 }
-.avail-badge:hover { border-color: rgba(201, 255, 32, .55); background: var(--surface-hover); }
-.avail-badge .dot { animation: pulse 2.6s ease-in-out infinite; }
+.avail-badge:hover,
+.header-contact-btn:hover {
+  border-color: rgba(201, 255, 32, .55);
+  background: var(--surface-hover);
+  color: var(--lime);
+}
+.avail-badge .dot,
+.header-contact-btn .dot { animation: pulse 2.6s ease-in-out infinite; }
 
 @keyframes pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(201, 255, 32, .5); }
@@ -2295,6 +2302,7 @@ body.dialog-open { overflow: hidden; }
   .menu-toggle { display: grid; }
   .avail-badge span:last-child { display: none; }
   .avail-badge { padding: 10px; }
+  .header-contact-btn { padding: 8px 14px; font-size: 9px; }
 
   .hero { padding-top: 122px; }
   .hero-grid { grid-template-columns: 1fr; gap: 48px; }
@@ -2440,31 +2448,6 @@ body.dialog-open { overflow: hidden; }
 @media (max-width: 380px) {
   .hero-stats { grid-template-columns: 1fr 1fr; }
   .tools-grid { grid-template-columns: 1fr; }
-}
-
-/* ---------- Reduced motion ---------- */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *,
-  *::before,
-  *::after {
-    animation-duration: .001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
-    transition-delay: 0ms !important;
-    scroll-behavior: auto !important;
-  }
-  [data-reveal] { opacity: 0; transform: none; transition: opacity .5s ease !important; }
-  [data-reveal].is-in { opacity: 1; }
-  .cursor-glow { display: none; }
-  .project,
-  .portrait-card { transform: none !important; }
-  .bg-grid, .bg-glow, .particles span, .orbit, .portrait-aura, .about-orbit { animation: none !important; }
-  .hc-cursor, .hc-guide { display: none; }
-  .hc-path { stroke-dashoffset: 0 !important; }
-  .process-step { opacity: 1; transform: none; }
-  .process-line::after { transform: scaleX(1); }
-  .timeline::after { transform: scaleY(1); }
 }
 
 /* ---------- Motion construction system ---------- */

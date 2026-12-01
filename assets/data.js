@@ -38,7 +38,7 @@ window.PORTFOLIO_DATA = {
       "archived": false,
       "category": "Automotive & 3D Visualization",
       "coverAlt": "BMW M Performance car in studio lighting with majestic horse shadow backdrop",
-      "seoTitle": "BMW M Performance Series \u2014 Art Direction & Posters | Kuldeep Malviya",
+      "seoTitle": "BMW M Performance Series — Art Direction & Posters | Kuldeep Malviya",
       "services": [
         "creative-direction",
         "graphic-design",
@@ -97,8 +97,8 @@ window.PORTFOLIO_DATA = {
       "approach": "Developed a surreal visual storytelling suite utilizing symbolic animal representations (rooster alarms for discipline, snake shedding skin for growth, peacock standing out, donkey burdened by past) paired with bold editorial serif typography.",
       "archived": false,
       "category": "Creative Direction & Storytelling",
-      "coverAlt": "Different Gets Noticed \u2014 Vibrant chromatic peacock standing out from monochrome flock",
-      "seoTitle": "Emeliex Studio Brand Campaign \u2014 Kuldeep Malviya",
+      "coverAlt": "Different Gets Noticed — Vibrant chromatic peacock standing out from monochrome flock",
+      "seoTitle": "Emeliex Studio Brand Campaign — Kuldeep Malviya",
       "services": [
         "creative-direction",
         "graphic-design"
@@ -151,8 +151,8 @@ window.PORTFOLIO_DATA = {
       "approach": "Built an impactful tripartite campaign: Kingfisher for pinpoint timing, Great White Shark for relentless momentum, and Giant Octopus for multi-channel control.",
       "archived": false,
       "category": "Brand Advertising",
-      "coverAlt": "Techvint \u2014 Timing is Everything kingfisher plunging into clear water",
-      "seoTitle": "Techvint Brand Campaign \u2014 Kuldeep Malviya",
+      "coverAlt": "Techvint — Timing is Everything kingfisher plunging into clear water",
+      "seoTitle": "Techvint Brand Campaign — Kuldeep Malviya",
       "services": [
         "creative-direction",
         "graphic-design"
@@ -170,7 +170,7 @@ window.PORTFOLIO_DATA = {
     {
       "id": "prj_kross_kube",
       "slug": "kross-kube-attention",
-      "title": "Kross Kube \u2014 Attention Finds Value",
+      "title": "Kross Kube — Attention Finds Value",
       "subtitle": "Brand Campaign & High-Impact Creative Strategy",
       "client": "Kross Kube Agency",
       "category": "Brand Campaign & Strategy",
@@ -191,7 +191,7 @@ window.PORTFOLIO_DATA = {
         "Art Direction"
       ],
       "cover": "https://tsgaulbcdsdlzrkzxowm.supabase.co/storage/v1/object/public/portfolio-media/portfolio-media-v2/projects/kross-kube-diamond.jpg",
-      "coverAlt": "Kross Kube \u2014 Attention Finds Value glowing diamond lightbulb with magnifying glass",
+      "coverAlt": "Kross Kube — Attention Finds Value glowing diamond lightbulb with magnifying glass",
       "gallery": [],
       "services": [
         "creative-direction",
@@ -211,7 +211,7 @@ window.PORTFOLIO_DATA = {
           "label": "Core philosophy"
         }
       ],
-      "seoTitle": "Kross Kube Brand Campaign \u2014 Kuldeep Malviya",
+      "seoTitle": "Kross Kube Brand Campaign — Kuldeep Malviya",
       "seoDescription": "Brand campaign and key visual art direction for Kross Kube by Kuldeep Malviya.",
       "status": "published",
       "order": 4,
@@ -243,7 +243,7 @@ window.PORTFOLIO_DATA = {
         }
       ],
       "order": 5,
-      "title": "Godrej HIT \u2014 \"Their Final Farewell\"",
+      "title": "Godrej HIT — \"Their Final Farewell\"",
       "client": "Godrej HIT",
       "status": "published",
       "gallery": [],
@@ -251,8 +251,8 @@ window.PORTFOLIO_DATA = {
       "approach": "Modeled an intricate 3D funeral cortege featuring mournful mosquito mourners carrying a departed insect on a bamboo bier, complete with a framed portrait and floral garlands.",
       "archived": false,
       "category": "Creative Advertising",
-      "coverAlt": "HIT \u2014 Their Final Farewell humorous mosquito funeral procession print ad",
-      "seoTitle": "Godrej HIT \"Their Final Farewell\" Ad Campaign \u2014 Kuldeep Malviya",
+      "coverAlt": "HIT — Their Final Farewell humorous mosquito funeral procession print ad",
+      "seoTitle": "Godrej HIT \"Their Final Farewell\" Ad Campaign — Kuldeep Malviya",
       "services": [
         "creative-direction",
         "3d-visualization",
@@ -294,7 +294,7 @@ window.PORTFOLIO_DATA = {
         }
       ],
       "order": 6,
-      "title": "Apsara \u2014 \"Write Your Legacy\"",
+      "title": "Apsara — \"Write Your Legacy\"",
       "client": "Hindustan Pencils / Apsara",
       "status": "published",
       "gallery": [],
@@ -303,7 +303,7 @@ window.PORTFOLIO_DATA = {
       "archived": false,
       "category": "Brand Campaign",
       "coverAlt": "Apsara Write Your Legacy pencil transformed into Eiffel Tower in Paris",
-      "seoTitle": "Apsara \"Write Your Legacy\" Campaign \u2014 Kuldeep Malviya",
+      "seoTitle": "Apsara \"Write Your Legacy\" Campaign — Kuldeep Malviya",
       "services": [
         "creative-direction",
         "3d-visualization"
@@ -355,7 +355,7 @@ window.PORTFOLIO_DATA = {
       "archived": false,
       "category": "Luxury 3D & Product Art Direction",
       "coverAlt": "Cupido Luxury Jewels choker necklace on pink feathered giraffe",
-      "seoTitle": "Cupido High Jewellery Campaign \u2014 Kuldeep Malviya",
+      "seoTitle": "Cupido High Jewellery Campaign — Kuldeep Malviya",
       "services": [
         "creative-direction",
         "3d-visualization"
@@ -404,8 +404,8 @@ window.PORTFOLIO_DATA = {
       "approach": "Crafted a stark depth-of-field scene placing a multi-hued rainbow chameleon directly in focus while monochrome competitors fade into blurred background obscurity.",
       "archived": false,
       "category": "Agency Branding",
-      "coverAlt": "Morphiaas \u2014 Blending In Is Expensive chromatic rainbow chameleon",
-      "seoTitle": "Morphiaas Digital Agency Campaign \u2014 Kuldeep Malviya",
+      "coverAlt": "Morphiaas — Blending In Is Expensive chromatic rainbow chameleon",
+      "seoTitle": "Morphiaas Digital Agency Campaign — Kuldeep Malviya",
       "services": [
         "creative-direction",
         "identity-systems"
@@ -459,7 +459,7 @@ window.PORTFOLIO_DATA = {
       "archived": false,
       "category": "Graphic & Editorial Design",
       "coverAlt": "Thegrafx Design That Builds Brands modernist layout with Eames chair",
-      "seoTitle": "Thegrafx Swiss Typography & Editorial \u2014 Kuldeep Malviya",
+      "seoTitle": "Thegrafx Swiss Typography & Editorial — Kuldeep Malviya",
       "services": [
         "graphic-design",
         "identity-systems"
@@ -521,8 +521,8 @@ window.PORTFOLIO_DATA = {
       "approach": "Engineered unforgettable physical metaphors: tiny ant deadlifting an African elephant (MediaLoop), wrench bending the word \"Can't\" into \"Can\" (Artsy), astronaut working from space (Spice Route), and bold chess piece breakouts (Adverra).",
       "archived": false,
       "category": "Advertising & Social Campaigns",
-      "coverAlt": "MediaLoop Tech \u2014 Size Does Not Define Impact ant lifting elephant",
-      "seoTitle": "Commercial Advertising & Social Campaigns \u2014 Kuldeep Malviya",
+      "coverAlt": "MediaLoop Tech — Size Does Not Define Impact ant lifting elephant",
+      "seoTitle": "Commercial Advertising & Social Campaigns — Kuldeep Malviya",
       "services": [
         "graphic-design",
         "creative-direction",
@@ -584,7 +584,7 @@ window.PORTFOLIO_DATA = {
       "priceLabel": "Request a quote",
       "ctaLabel": "Start a project",
       "ctaHref": "/#contact",
-      "seoTitle": "Brand Identity Systems \u2014 Kuldeep Malviya",
+      "seoTitle": "Brand Identity Systems — Kuldeep Malviya",
       "seoDescription": "Identity design, logo systems, typography, colour and brand guidelines by Kuldeep Malviya.",
       "status": "published",
       "order": 1,
@@ -636,7 +636,7 @@ window.PORTFOLIO_DATA = {
       "priceLabel": "Request a quote",
       "ctaLabel": "Start a project",
       "ctaHref": "/#contact",
-      "seoTitle": "Web & UI/UX Design \u2014 Kuldeep Malviya",
+      "seoTitle": "Web & UI/UX Design — Kuldeep Malviya",
       "seoDescription": "Responsive website and interface design, UX structure and design systems by Kuldeep Malviya.",
       "status": "published",
       "order": 2,
@@ -687,7 +687,7 @@ window.PORTFOLIO_DATA = {
       "priceLabel": "Request a quote",
       "ctaLabel": "Start a project",
       "ctaHref": "/#contact",
-      "seoTitle": "Packaging & Print Design \u2014 Kuldeep Malviya",
+      "seoTitle": "Packaging & Print Design — Kuldeep Malviya",
       "seoDescription": "Packaging design, dielines, label systems and print-ready artwork by Kuldeep Malviya.",
       "status": "published",
       "order": 3,
@@ -735,11 +735,11 @@ window.PORTFOLIO_DATA = {
         "aurix-headphones"
       ],
       "cover": "assets/projects/noire.jpg",
-      "coverAlt": "Noir\u00e9 fragrance bottle 3D render with dark lighting",
+      "coverAlt": "Noiré fragrance bottle 3D render with dark lighting",
       "priceLabel": "Request a quote",
       "ctaLabel": "Start a project",
       "ctaHref": "/#contact",
-      "seoTitle": "3D Product Visualization \u2014 Kuldeep Malviya",
+      "seoTitle": "3D Product Visualization — Kuldeep Malviya",
       "seoDescription": "3D product visualisation, materials, lighting and render direction by Kuldeep Malviya.",
       "status": "published",
       "order": 4,
@@ -791,7 +791,7 @@ window.PORTFOLIO_DATA = {
       "priceLabel": "Request a quote",
       "ctaLabel": "Start a project",
       "ctaHref": "/#contact",
-      "seoTitle": "Creative Direction \u2014 Kuldeep Malviya",
+      "seoTitle": "Creative Direction — Kuldeep Malviya",
       "seoDescription": "Creative direction, art direction and visual language for brands and campaigns.",
       "status": "published",
       "order": 5,
@@ -843,7 +843,7 @@ window.PORTFOLIO_DATA = {
       "priceLabel": "Request a quote",
       "ctaLabel": "Start a project",
       "ctaHref": "/#contact",
-      "seoTitle": "Graphic & Editorial Design \u2014 Kuldeep Malviya",
+      "seoTitle": "Graphic & Editorial Design — Kuldeep Malviya",
       "seoDescription": "Editorial layout systems, publication design and graphic design by Kuldeep Malviya.",
       "status": "published",
       "order": 6,
@@ -958,7 +958,7 @@ window.PORTFOLIO_DATA = {
       "lede": "I'm Kuldeep Malviya, a graphic designer who helps brands look sharp, feel consistent and communicate clearly. I work across brand identity, web design and 3D visualization, turning ideas into thoughtful, high-quality visual experiences.",
       "quote": "Good design is quiet until it matters. I build systems that stay coherent long after the launch.",
       "signature": "Kuldeep Malviya",
-      "note": "Graphic designer \u00b7 Udaipur",
+      "note": "Graphic designer · Udaipur",
       "based": "Udaipur, Rajasthan",
       "focus": "Identity & digital",
       "status": "Available"
@@ -970,15 +970,15 @@ window.PORTFOLIO_DATA = {
       "location": "Udaipur, Rajasthan",
       "responseTime": "Within 48 hours",
       "availability": "Available for new projects",
-      "note": "Currently booking Q1 \u2014 2026"
+      "note": "Currently booking Q1 — 2026"
     },
     "footer": {
       "description": "Independent graphic designer creating identities, digital experiences and visual systems.",
       "location": "Udaipur, Rajasthan",
       "statementLead": "Distinctive by",
       "statementAccent": "design.",
-      "statementNote": "Graphic design \u00b7 Digital \u00b7 3D",
-      "copyright": "\u00a9 2026 Kuldeep Malviya \u2014 All rights reserved",
+      "statementNote": "Graphic design · Digital · 3D",
+      "copyright": "© 2026 Kuldeep Malviya — All rights reserved",
       "builtNote": "Designed & built in Udaipur, Rajasthan"
     },
     "availabilityBadge": "Available for projects"
@@ -991,19 +991,11 @@ window.PORTFOLIO_DATA = {
       },
       {
         "label": "Services",
-        "href": "/#services"
-      },
-      {
-        "label": "Client reviews",
-        "href": "/reviews"
+        "href": "/services"
       },
       {
         "label": "About",
         "href": "/#about"
-      },
-      {
-        "label": "Contact",
-        "href": "/#contact"
       }
     ],
     "footer": [
@@ -1020,11 +1012,7 @@ window.PORTFOLIO_DATA = {
           },
           {
             "label": "Services",
-            "href": "/#services"
-          },
-          {
-            "label": "Client reviews",
-            "href": "/reviews"
+            "href": "/services"
           },
           {
             "label": "About",
@@ -1065,7 +1053,7 @@ window.PORTFOLIO_DATA = {
             "href": "/#contact"
           },
           {
-            "label": "R\u00e9sum\u00e9 / PDF",
+            "label": "Résumé / PDF",
             "href": "/assets/resume.pdf"
           }
         ]
@@ -1073,7 +1061,7 @@ window.PORTFOLIO_DATA = {
     ]
   },
   "seo": {
-    "title": "Kuldeep Malviya \u2014 Graphic Designer \u00b7 Distinctive by design.",
+    "title": "Kuldeep Malviya — Graphic Designer · Distinctive by design.",
     "description": "Kuldeep Malviya is an independent graphic designer creating identities, digital experiences and visual systems. Distinctive by design.",
     "shareImage": "assets/projects/noire.jpg",
     "canonicalBase": "",

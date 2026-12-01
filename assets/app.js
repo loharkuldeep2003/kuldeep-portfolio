@@ -11,41 +11,12 @@
 (() => {
   'use strict';
 
-  // 1. MOTION ENGINE & REDUCED MOTION PREFERENCE
-  const motionToggle = document.getElementById('motionToggle');
-  const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // 1. MOTION ENGINE (ALWAYS ACTIVE)
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   const isTouch = window.matchMedia('(pointer: coarse)').matches;
-  let motionActive = !mqReduce.matches;
-
-  try {
-    const saved = localStorage.getItem('km-motion-state');
-    if (saved === 'off') motionActive = false;
-  } catch (e) {}
-
-  function applyMotion(on) {
-    motionActive = on;
-    if (motionToggle) {
-      motionToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const lbl = motionToggle.querySelector('.motion-label');
-      if (lbl) lbl.textContent = on ? 'Motion' : 'Motion: Off';
-    }
-    document.documentElement.setAttribute('data-motion', on ? 'on' : 'off');
-  }
-
-  applyMotion(motionActive);
-
-  if (motionToggle) {
-    motionToggle.addEventListener('click', () => {
-      applyMotion(!motionActive);
-      if (!motionActive) {
-        resetParallax();
-        if (introActive) finishIntro();
-      }
-      queueScroll();
-      try { localStorage.setItem('km-motion-state', motionActive ? 'on' : 'off'); } catch (e) {}
-    });
-  }
+  const motionActive = true;
+  document.documentElement.setAttribute('data-motion', 'on');
+  try { localStorage.removeItem('km-motion-state'); } catch (e) {}
 
   // 3. 3D PERSPECTIVE TILT ON PORTRAIT & CARDS
   const canTilt = window.matchMedia('(pointer: fine)').matches;
@@ -101,7 +72,7 @@
       progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
     }
 
-    if (!motionActive || mqReduce.matches || !finePointer) return;
+    if (!motionActive || !finePointer) return;
 
     const vh = window.innerHeight;
     parallaxElements.forEach((el) => {
@@ -125,15 +96,6 @@
   window.addEventListener('resize', queueScroll, { passive: true });
   renderScrollState();
 
-  mqReduce.addEventListener?.('change', (e) => {
-    if (e.matches) {
-      resetParallax();
-      if (introActive) finishIntro();
-    } else if (motionActive) {
-      queueScroll();
-    }
-  });
-
   // 5. SCROLL REVEAL — one-way per page session (scroll up never resets content)
   const revealElements = Array.from(document.querySelectorAll('[data-reveal]'));
   const heroRevealElements = revealElements.filter((el) => el.closest('.hero'));
@@ -146,7 +108,7 @@
   }
 
   const canPlayIntro =
-    !introSeen && !mqReduce.matches && motionActive && !isTouch && finePointer &&
+    !introSeen && motionActive && !isTouch && finePointer &&
     window.innerWidth > 768 && window.scrollY <= 80 && 'IntersectionObserver' in window;
 
   function markIntroSeen() {
@@ -155,7 +117,7 @@
 
   let revealObserver = null;
 
-  if ('IntersectionObserver' in window && !mqReduce.matches) {
+  if ('IntersectionObserver' in window) {
     // Hide + animate only once JS is running, so content stays readable without JS
     document.documentElement.classList.add('has-reveal');
 
@@ -367,7 +329,7 @@
   function startIntro() {
     if (introActive || introFinished) return;
     if (document.hidden) return;
-    if (mqReduce.matches || !motionActive || isTouch || window.innerWidth <= 768 || window.scrollY > 80) {
+    if (!motionActive || isTouch || window.innerWidth <= 768 || window.scrollY > 80) {
       finishIntro();
       return;
     }
@@ -532,7 +494,7 @@
   }
 
   function showSectionCursors(section) {
-    if (introActive || !motionActive || mqReduce.matches || isTouch || !finePointer) return;
+    if (introActive || !motionActive || isTouch || !finePointer) return;
     if (window.innerWidth <= 768 || document.hidden) return;
 
     const items = SECTION_CURSOR_CONFIG[section.id];
@@ -789,22 +751,31 @@
     }
   }
 
-  // 11. SMOOTH ANCHOR LINK NAVIGATION
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener('click', function(e) {
-      const targetId = this.getAttribute('href');
-      if (targetId === '#') return;
-      if (targetId === '#top') {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      const target = document.querySelector(targetId);
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
+  // 11. SMOOTH ANCHOR LINK NAVIGATION (EVENT DELEGATION FOR STATIC & CMS LINKS)
+  document.addEventListener('click', (e) => {
+    const anchor = e.target.closest('a[href]');
+    if (!anchor) return;
+    const rawHref = anchor.getAttribute('href') || '';
+    if (!rawHref.includes('#')) return;
+    let url;
+    try {
+      url = new URL(rawHref, location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== location.origin || url.pathname !== location.pathname) return;
+    const targetId = url.hash;
+    if (!targetId || targetId === '#') return;
+    if (targetId === '#top') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const target = document.querySelector(targetId);
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
   });
 
   // 12. DYNAMIC YEAR

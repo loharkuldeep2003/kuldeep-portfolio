@@ -1317,10 +1317,8 @@ function defaultNav() {
   return {
     primary: [
       { label: 'Work', href: '/#work' },
-      { label: 'Services', href: '/#services' },
-      { label: 'Client reviews', href: '/reviews' },
-      { label: 'About', href: '/#about' },
-      { label: 'Contact', href: '/#contact' }
+      { label: 'Services', href: '/services' },
+      { label: 'About', href: '/#about' }
     ],
     footer: [
       {
@@ -1328,8 +1326,7 @@ function defaultNav() {
         links: [
           { label: 'Work', href: '/#work' },
           { label: 'Capabilities', href: '/#capabilities' },
-          { label: 'Services', href: '/#services' },
-          { label: 'Client reviews', href: '/reviews' },
+          { label: 'Services', href: '/services' },
           { label: 'About', href: '/#about' },
           { label: 'Contact', href: '/#contact' }
         ]
