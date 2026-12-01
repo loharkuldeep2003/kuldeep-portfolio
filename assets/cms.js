@@ -217,6 +217,18 @@
     if (footerColumns && Array.isArray(nav.footer)) {
       footerColumns.querySelectorAll('.footer-col').forEach((col) => col.remove());
       nav.footer.forEach((column) => {
+        const colTitle = String(column.title || '').trim().toLowerCase();
+        if (colTitle === 'elsewhere') {
+          const socialStrip = document.querySelector('.footer-social-strip');
+          if (socialStrip && Array.isArray(column.links)) {
+            column.links.forEach((link) => {
+              const key = String(link.label || '').trim().toLowerCase();
+              const anchor = socialStrip.querySelector(`a[data-social="${key}"]`);
+              if (anchor && link.href) anchor.setAttribute('href', link.href);
+            });
+          }
+          return;
+        }
         const list = el('ul');
         (column.links || []).filter((link) => !isExcludedTopLink(link)).forEach((link) => {
           const external = /^https?:/i.test(link.href);
