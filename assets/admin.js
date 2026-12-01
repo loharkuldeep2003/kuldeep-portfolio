@@ -25,6 +25,9 @@
   const mobileNavToggle = document.getElementById('mobileNavToggle');
   const toastEl = document.getElementById('toast');
   const logoutBtn = document.getElementById('logoutBtn');
+  const notifToggleBtn = document.getElementById('notifToggleBtn');
+  const notifBadge = document.getElementById('notifBadge');
+  const notifPanel = document.getElementById('notifPanel');
 
   const state = {
     data: null,
@@ -47,7 +50,10 @@
     projectSort: 'site-order',
     projectPage: 1,
     projectLayout: 'list',
-    projectDirty: false
+    projectDirty: false,
+    enquiryFilter: 'all',
+    enquirySearch: '',
+    enquiryCreateOpen: false
   };
   let notificationPollStarted = false;
 
@@ -228,8 +234,23 @@
     }
   }
 
+  function inferUploadMime(file) {
+    const raw = String((file && file.type) || '').trim().toLowerCase();
+    if (raw && raw !== 'application/octet-stream') return raw;
+    const name = String((file && file.name) || '').toLowerCase();
+    if (name.endsWith('.mp4') || name.endsWith('.m4v')) return 'video/mp4';
+    if (name.endsWith('.webm')) return 'video/webm';
+    if (name.endsWith('.mov')) return 'video/quicktime';
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.gif')) return 'image/gif';
+    if (name.endsWith('.avif')) return 'image/avif';
+    if (name.endsWith('.svg')) return 'image/svg+xml';
+    return 'image/jpeg';
+  }
+
   async function uploadMediaFile(file, alt, collection = '', signal) {
-    const mime = file.type || (file.name.endsWith('.png') ? 'image/png' : file.name.endsWith('.webp') ? 'image/webp' : file.name.endsWith('.gif') ? 'image/gif' : 'image/jpeg');
+    const mime = inferUploadMime(file);
     try {
       const upload = await api('/api/admin/media/upload-url', {
         method: 'POST',
@@ -257,6 +278,9 @@
       });
     } catch (directErr) {
       if (signal && signal.aborted) throw directErr;
+      if (mime.startsWith('video/') || file.size > 3.5 * 1024 * 1024) {
+        throw new Error(directErr.message || 'Direct cloud upload failed for this file. Please try again.');
+      }
       console.warn('[uploadMediaFile] Direct upload failed, falling back to server upload:', directErr.message);
       try {
         const dataUrl = await prepareDataUrlForServer(file);
@@ -647,13 +671,179 @@
     state.data = data;
     if (dashEmail) dashEmail.textContent = data.admin.email;
     renderNav();
+    updateNotificationUI();
     renderTab();
+  }
+
+  function playNotificationChime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.06, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.24);
+      });
+    } catch {}
+  }
+
+  function fireDesktopNotification(title, body) {
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const note = new Notification(title, { body });
+        note.onclick = () => {
+          window.focus();
+          state.tab = 'enquiries';
+          renderNav();
+          renderTab();
+        };
+      }
+    } catch {}
+  }
+
+  function updateNotificationUI() {
+    if (!notifBadge || !notifPanel || !state.data) return;
+    const counts = state.data.counts || {};
+    const unreadEnquiries = (state.data.enquiries || []).filter((e) => (e.status || 'unread') === 'unread');
+    const pendingReviews = (state.data.reviews || []).filter((r) => r.status === 'pending');
+    const pendingComments = (state.data.comments || []).filter((c) => c.status === 'pending');
+    const total = (counts.unreadEnquiries ?? unreadEnquiries.length) + (counts.pendingReviews ?? pendingReviews.length) + (counts.pendingComments ?? pendingComments.length);
+
+    notifBadge.hidden = total <= 0;
+    notifBadge.textContent = total > 99 ? '99+' : String(total);
+
+    const desktopSupported = 'Notification' in window;
+    const desktopGranted = desktopSupported && Notification.permission === 'granted';
+    const desktopBtn = desktopSupported
+      ? h('button', {
+          class: 'a-btn a-btn-sm',
+          type: 'button',
+          text: desktopGranted ? 'Alerts on' : 'Enable alerts',
+          onclick: async () => {
+            try {
+              const perm = await Notification.requestPermission();
+              updateNotificationUI();
+              toast(perm === 'granted' ? 'Desktop alerts enabled for new enquiries.' : 'Desktop notification permission was not granted.', perm !== 'granted');
+            } catch {}
+          }
+        })
+      : null;
+
+    const markAllBtn = unreadEnquiries.length
+      ? h('button', {
+          class: 'a-btn a-btn-sm primary',
+          type: 'button',
+          text: 'Mark all read',
+          onclick: async () => {
+            try {
+              await api('/api/admin/enquiries/mark-all-read', { method: 'POST' });
+              await loadData();
+              toast('All enquiries marked as read.');
+            } catch (err) {
+              toast(err.message || 'Could not update enquiries.', true);
+            }
+          }
+        })
+      : null;
+
+    const items = [
+      ...unreadEnquiries.slice(0, 6).map((enq) => h('button', {
+        class: 'dash-notif-item',
+        type: 'button',
+        onclick: () => {
+          notifPanel.hidden = true;
+          notifToggleBtn.setAttribute('aria-expanded', 'false');
+          state.tab = 'enquiries';
+          state.enquiryFilter = 'unread';
+          renderNav();
+          renderTab();
+        }
+      },
+        h('div', { class: 'dash-notif-item-top' },
+          h('span', { class: 'dash-notif-tag', text: 'NEW ENQUIRY' }),
+          h('span', { class: 'a-row-meta', text: formatDate(enq.createdAt) })
+        ),
+        h('strong', { text: `${enq.name} · ${enq.service || 'General Enquiry'}` }),
+        h('p', { text: enq.message || enq.email })
+      )),
+      ...pendingReviews.slice(0, 3).map((rev) => h('button', {
+        class: 'dash-notif-item',
+        type: 'button',
+        onclick: () => {
+          notifPanel.hidden = true;
+          notifToggleBtn.setAttribute('aria-expanded', 'false');
+          state.tab = 'reviews';
+          renderNav();
+          renderTab();
+        }
+      },
+        h('div', { class: 'dash-notif-item-top' },
+          h('span', { class: 'dash-notif-tag', text: 'PENDING REVIEW' }),
+          h('span', { class: 'a-row-meta', text: `${rev.rating || 5}★` })
+        ),
+        h('strong', { text: `${rev.displayName} · ${rev.projectTitle || rev.projectSlug}` }),
+        h('p', { text: rev.text || '' })
+      )),
+      ...pendingComments.slice(0, 3).map((com) => h('button', {
+        class: 'dash-notif-item',
+        type: 'button',
+        onclick: () => {
+          notifPanel.hidden = true;
+          notifToggleBtn.setAttribute('aria-expanded', 'false');
+          state.tab = 'comments';
+          renderNav();
+          renderTab();
+        }
+      },
+        h('div', { class: 'dash-notif-item-top' },
+          h('span', { class: 'dash-notif-tag', text: 'IMAGE COMMENT' }),
+          h('span', { class: 'a-row-meta', text: formatDate(com.createdAt) })
+        ),
+        h('strong', { text: `${com.author || com.displayName || 'Visitor'}` }),
+        h('p', { text: com.text || com.message || '' })
+      ))
+    ];
+
+    notifPanel.replaceChildren(
+      h('div', { class: 'dash-notif-head' },
+        h('strong', { text: total ? `Notifications (${total})` : 'Notifications' }),
+        h('div', { class: 'dash-notif-head-actions' }, desktopBtn, markAllBtn)
+      ),
+      items.length
+        ? h('div', { class: 'dash-notif-list' }, ...items)
+        : h('p', { class: 'a-empty', text: 'You are all caught up — no unread enquiries or pending items.' })
+    );
   }
 
   function startNotificationPolling() {
     if (notificationPollStarted) return;
     notificationPollStarted = true;
-    window.setInterval(async () => {
+    if (notifToggleBtn && notifPanel) {
+      notifToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextOpen = notifPanel.hidden;
+        if (nextOpen) updateNotificationUI();
+        notifPanel.hidden = !nextOpen;
+        notifToggleBtn.setAttribute('aria-expanded', String(nextOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!notifPanel.hidden && !e.target.closest('.dash-notif-wrap')) {
+          notifPanel.hidden = true;
+          notifToggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const pollNotifications = async () => {
       if (document.hidden || !state.data) return;
       try {
         const latest = await api('/api/admin/session');
@@ -664,15 +854,28 @@
         const newEnquiries = Math.max(0, (next.unreadEnquiries || 0) - (prev.unreadEnquiries || 0));
         state.data = latest;
         renderNav();
+        updateNotificationUI();
         if (newReviews || newComments || newEnquiries) {
           const notices = [];
           if (newEnquiries) notices.push(`${newEnquiries} new client enquiry`);
           if (newReviews) notices.push(`${newReviews} new review${newReviews === 1 ? '' : 's'}`);
           if (newComments) notices.push(`${newComments} new image comment${newComments === 1 ? '' : 's'}`);
-          toast(`${notices.join(' and ')}.`);
+          const msg = `${notices.join(' and ')}.`;
+          toast(msg);
+          if (newEnquiries) {
+            playNotificationChime();
+            const newest = (latest.enquiries || [])[0];
+            fireDesktopNotification('New Client Enquiry', newest ? `${newest.name} · ${newest.service || 'Portfolio Enquiry'}` : msg);
+          }
+          if (state.tab === 'overview' || state.tab === 'enquiries') renderTab();
         }
       } catch {}
-    }, 30000);
+    };
+
+    window.setInterval(pollNotifications, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pollNotifications();
+    });
   }
 
   function renderNav() {
@@ -767,12 +970,26 @@
     ));
 
     dashContent.append(h('div', { class: 'a-grid cols-4' },
+      metric(counts.unreadEnquiries || 0, 'Unread enquiries'),
       metric(counts.publishedProjects, 'Published projects'),
       metric(counts.publishedServices, 'Published services'),
       metric(counts.pendingReviews, 'Pending reviews'),
       metric(counts.pendingComments || 0, 'Pending image comments'),
       metric(counts.media, 'Media items')
     ));
+
+    const recentEnquiries = (state.data.enquiries || []).slice(0, 4);
+    dashContent.append(
+      h('section', { class: 'a-card' },
+        h('div', { class: 'a-card-head' },
+          h('div', {}, h('h2', { text: 'Recent client enquiries' }), h('p', { text: 'Enquiries submitted through your website contact forms arrive here automatically.' })),
+          h('button', { class: 'a-btn', type: 'button', text: 'Open enquiries', onclick: () => { state.tab = 'enquiries'; renderNav(); renderTab(); } })
+        ),
+        recentEnquiries.length
+          ? h('div', { class: 'a-list' }, ...recentEnquiries.map((enq) => enquiryRow(enq, true)))
+          : h('p', { class: 'a-empty', text: 'No client enquiries received yet.' })
+      )
+    );
 
     const pending = reviews.filter((review) => review.status === 'pending').slice(0, 3);
     dashContent.append(
@@ -1405,13 +1622,22 @@
               }
             });
             const isVid = /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(item.url);
-            return h('div', { class: 'project-gallery-preview-item', title: item.alt || `Gallery image ${index + 1}` },
-              isVid
-                ? h('video', { src: adminMediaUrl(item.url), muted: true, playsinline: true, preload: 'metadata' })
-                : h('img', { src: adminMediaUrl(item.url), alt: item.alt || `Gallery image ${index + 1}`, loading: 'lazy' }),
+            const mediaEl = isVid
+              ? h('video', { src: adminMediaUrl(item.url), muted: true, playsinline: true, preload: 'metadata' })
+              : h('img', { src: adminMediaUrl(item.url), alt: item.alt || `Gallery image ${index + 1}`, loading: 'lazy' });
+            const wrap = h('div', { class: 'project-gallery-preview-item', title: item.alt || `Gallery item ${index + 1}` },
+              mediaEl,
               h('span', { text: String(index + 1) }),
               removeBtn
             );
+            mediaEl.addEventListener('error', () => {
+              wrap.classList.add('is-broken');
+              wrap.title = `Unavailable file (${item.url}) — click × to remove`;
+              if (!wrap.querySelector('.gallery-thumb-broken')) {
+                wrap.append(h('em', { class: 'gallery-thumb-broken', text: 'Unavailable' }));
+              }
+            }, { once: true });
+            return wrap;
           })
         : [h('p', { class: 'project-cover-stage-empty', text: 'Gallery images will appear here after you upload or add them.' })]));
     };
@@ -2170,31 +2396,144 @@
   /* ------------------------------- enquiries ------------------------------ */
 
   function renderEnquiriesTab() {
-    const enquiries = (state.data.enquiries || []).slice();
+    const allEnquiries = (state.data.enquiries || []).slice();
+    const unreadCount = allEnquiries.filter((e) => (e.status || 'unread') === 'unread').length;
+
+    const searchInput = input('enquirySearch', state.enquirySearch, { type: 'search', placeholder: 'Search name, email, service or message…', 'aria-label': 'Search enquiries' });
+    const listHost = h('div', { class: 'a-list' });
+    const filterWrap = h('div', { class: 'enquiry-filter-pills' });
+
+    const drawEnquiries = () => {
+      const q = state.enquirySearch.trim().toLocaleLowerCase();
+      const filtered = allEnquiries.filter((enq) => {
+        const st = enq.status || 'unread';
+        const matchStatus = state.enquiryFilter === 'all' || st === state.enquiryFilter;
+        const matchQuery = !q || [enq.name, enq.email, enq.service, enq.budget, enq.message].some((v) => String(v || '').toLocaleLowerCase().includes(q));
+        return matchStatus && matchQuery;
+      });
+      listHost.replaceChildren(...(filtered.length
+        ? filtered.map((enq) => enquiryRow(enq))
+        : [h('p', { class: 'a-empty', text: allEnquiries.length ? 'No enquiries match those filters.' : 'No client enquiries received yet. When visitors submit the website contact form, their enquiries appear here automatically.' })]));
+    };
+
+    const filters = [
+      ['all', `All (${allEnquiries.length})`],
+      ['unread', `Unread (${unreadCount})`],
+      ['read', 'Read'],
+      ['replied', 'Replied'],
+      ['archived', 'Archived']
+    ];
+    filters.forEach(([id, label]) => {
+      const pillBtn = h('button', {
+        class: `a-btn a-btn-sm${state.enquiryFilter === id ? ' primary' : ''}`,
+        type: 'button',
+        text: label,
+        onclick: () => {
+          state.enquiryFilter = id;
+          filterWrap.querySelectorAll('button').forEach((b, idx) => b.classList.toggle('primary', filters[idx][0] === id));
+          drawEnquiries();
+        }
+      });
+      filterWrap.append(pillBtn);
+    });
+    searchInput.addEventListener('input', () => { state.enquirySearch = searchInput.value; drawEnquiries(); });
+    drawEnquiries();
+
+    let createFormCard = null;
+    if (state.enquiryCreateOpen) {
+      const cName = input('cName', '', { required: 'required', placeholder: 'Client full name' });
+      const cEmail = input('cEmail', '', { type: 'email', required: 'required', placeholder: 'client@company.com' });
+      const cService = select('cService', 'Identity Systems', [
+        { value: 'Identity Systems', label: 'Identity Systems' },
+        { value: 'Digital Design', label: 'Digital Design' },
+        { value: 'Creative Direction', label: 'Creative Direction' },
+        { value: 'Packaging & Print', label: 'Packaging & Print' },
+        { value: 'Something else', label: 'Something else' }
+      ]);
+      const cBudget = input('cBudget', '', { placeholder: 'e.g. ₹50,000 — ₹1,00,000' });
+      const cMessage = textarea('cMessage', '', { rows: 3, required: 'required', placeholder: 'Project scope, timeline or notes…' });
+      const cStatus = h('p', { class: 'auth-note', text: '' });
+      const cForm = h('form', { class: 'a-form' },
+        h('div', { class: 'row' }, field('Client name', cName, null, true), field('Email address', cEmail, null, true)),
+        h('div', { class: 'row' }, field('Service', cService), field('Budget', cBudget)),
+        field('Enquiry message', cMessage, null, true),
+        cStatus,
+        h('div', { class: 'a-actions' },
+          h('button', { class: 'a-btn primary', type: 'submit', text: 'Create enquiry' }),
+          h('button', { class: 'a-btn', type: 'button', text: 'Cancel', onclick: () => { state.enquiryCreateOpen = false; renderTab(); } })
+        )
+      );
+      cForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        cStatus.textContent = '';
+        try {
+          await api('/api/admin/enquiries', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: cName.value.trim(),
+              email: cEmail.value.trim(),
+              service: cService.value,
+              budget: cBudget.value.trim(),
+              message: cMessage.value.trim()
+            })
+          });
+          state.enquiryCreateOpen = false;
+          toast('Enquiry added to dashboard.');
+          await loadData();
+        } catch (err) {
+          cStatus.textContent = err.message || 'Could not create enquiry.';
+        }
+      });
+      createFormCard = h('div', { class: 'enquiry-create-card' }, cForm);
+    }
+
     dashContent.append(
       h('section', { class: 'a-card' },
         h('div', { class: 'a-card-head' },
           h('div', {},
             h('h2', { text: 'Client Enquiries' }),
-            h('p', { text: 'Project enquiries submitted through the contact form on your portfolio website.' })
+            h('p', { text: 'All project enquiries submitted on your website arrive here live with instant notifications.' })
+          ),
+          h('div', { class: 'a-actions' },
+            unreadCount ? h('button', {
+              class: 'a-btn',
+              type: 'button',
+              text: `Mark all read (${unreadCount})`,
+              onclick: async () => {
+                try {
+                  await api('/api/admin/enquiries/mark-all-read', { method: 'POST' });
+                  toast('All enquiries marked as read.');
+                  await loadData();
+                } catch (err) {
+                  toast(err.message || 'Failed to update enquiries.', true);
+                }
+              }
+            }) : null,
+            h('button', {
+              class: 'a-btn primary',
+              type: 'button',
+              text: state.enquiryCreateOpen ? 'Close form' : '+ Log enquiry',
+              onclick: () => { state.enquiryCreateOpen = !state.enquiryCreateOpen; renderTab(); }
+            })
           )
         ),
-        enquiries.length
-          ? h('div', { class: 'a-list' }, ...enquiries.map((enq) => enquiryRow(enq)))
-          : h('p', { class: 'a-empty', text: 'No client enquiries received yet. When visitors submit the contact form, their messages will appear here.' })
+        createFormCard,
+        h('div', { class: 'enquiry-toolbar' }, searchInput, filterWrap),
+        listHost
       )
     );
   }
 
-  function enquiryRow(enq) {
-    const isUnread = enq.status === 'unread';
-    const statusChip = chip(enq.status || 'unread', isUnread ? 'pending' : 'approved');
+  function enquiryRow(enq, compact = false) {
+    const st = enq.status || 'unread';
+    const isUnread = st === 'unread';
+    const statusChip = chip(st, isUnread ? 'pending' : 'approved');
 
     return h('div', { class: `a-row${isUnread ? ' is-selected' : ''}` },
       h('span', { class: 'dash-nav-icon', 'aria-hidden': 'true', style: 'flex: none;' }, icon('enquiries')),
       h('div', { class: 'a-row-main' },
         h('div', { class: 'a-row-title', text: `${enq.name} · ${enq.service || 'General Enquiry'}` }),
-        h('div', { class: 'a-row-meta', text: `${enq.email} · Budget: ${enq.budget || 'Not specified'} · ${new Date(enq.createdAt).toLocaleString()}` }),
+        h('div', { class: 'a-row-meta', text: `${enq.email} · Budget: ${enq.budget || 'Not specified'} · ${formatDate(enq.createdAt)}` }),
         h('p', { style: 'margin-top: 8px; font-size: 13px; color: #d0d7d5; white-space: pre-wrap; line-height: 1.5;', text: enq.message })
       ),
       statusChip,
@@ -2203,21 +2542,26 @@
         h('button', {
           class: 'a-btn a-btn-sm',
           type: 'button',
-          text: isUnread ? 'Mark as read' : 'Mark as unread',
-          onclick: () => toggleEnquiryStatus(enq)
+          text: isUnread ? 'Mark read' : 'Mark unread',
+          onclick: () => updateEnquiryStatus(enq, isUnread ? 'read' : 'unread')
         }),
-        h('button', {
+        !compact && st !== 'replied' ? h('button', {
+          class: 'a-btn a-btn-sm',
+          type: 'button',
+          text: 'Replied',
+          onclick: () => updateEnquiryStatus(enq, 'replied')
+        }) : null,
+        !compact ? h('button', {
           class: 'a-btn a-btn-sm danger',
           type: 'button',
           text: 'Delete',
           onclick: () => deleteEnquiry(enq)
-        })
+        }) : null
       )
     );
   }
 
-  async function toggleEnquiryStatus(enq) {
-    const nextStatus = enq.status === 'unread' ? 'read' : 'unread';
+  async function updateEnquiryStatus(enq, nextStatus) {
     try {
       await api(`/api/admin/enquiries/${enq.id}`, {
         method: 'PATCH',
@@ -2225,7 +2569,6 @@
       });
       enq.status = nextStatus;
       await loadData();
-      renderTab();
     } catch (err) {
       toast(err.message, true);
     }

@@ -209,6 +209,16 @@ async function verifyUpload({ adminId, path, id, mime, size, sdk: injectedSdk })
   if (provider === 'supabase') {
     const supa = getSupabaseConfig();
     const publicUrl = `${supa.baseUrl.origin}/storage/v1/object/public/${SUPABASE_BUCKET}/${path}`;
+    if (!injectedSdk) {
+      try {
+        const probe = await fetch(publicUrl, { method: 'HEAD', signal: AbortSignal.timeout(8000) });
+        if (!probe.ok && probe.status !== 405) {
+          throw httpError(502, `Uploaded file could not be verified in storage (HTTP ${probe.status}). Please upload again.`);
+        }
+      } catch (err) {
+        if (err && err.status) throw err;
+      }
+    }
     return {
       path,
       url: publicUrl,

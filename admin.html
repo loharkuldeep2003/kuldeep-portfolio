@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/style.css" />
-  <link rel="stylesheet" href="/assets/admin.css?v=20261201j" />
+  <link rel="stylesheet" href="/assets/admin.css?v=20261201k" />
 </head>
 <body class="admin-body" data-admin-page="dashboard">
   <a class="skip-link" href="#adminMain">Skip to dashboard</a>
@@ -49,6 +49,14 @@
           <h1 id="dashTitle">Overview</h1>
         </div>
         <div class="dash-top-actions">
+          <div class="dash-notif-wrap">
+            <button class="dash-notif-btn" id="notifToggleBtn" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notifPanel">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>Notifications</span>
+              <span class="dash-notif-badge" id="notifBadge" hidden>0</span>
+            </button>
+            <div class="dash-notif-panel" id="notifPanel" role="dialog" aria-label="Dashboard notifications" hidden></div>
+          </div>
           <span class="dash-session-pill"><i aria-hidden="true"></i> Secure session</span>
           <a class="btn btn-ghost admin-small-btn" href="/#work" target="_blank" rel="noopener">View site <span data-admin-icon="external" aria-hidden="true"></span></a>
         </div>
@@ -61,7 +69,7 @@
 
   <script src="/assets/vendor/qrcode-generator.js" defer></script>
   <script src="/assets/authenticator-qr.js" defer></script>
-  <script src="/assets/admin.js?v=20261201j" defer></script>
+  <script src="/assets/admin.js?v=20261201k" defer></script>
 </body>
 </html>
 

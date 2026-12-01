@@ -325,7 +325,7 @@
   function toolCard(tool) {
     let cleanIcon = tool.icon && tool.icon.startsWith('/') ? tool.icon.slice(1) : tool.icon;
     if (cleanIcon && cleanIcon.startsWith('assets/tools/') && !cleanIcon.includes('?')) {
-      cleanIcon += '?v=20261201c';
+      cleanIcon += '?v=20261201k';
     }
     let iconEl;
     if (cleanIcon) {

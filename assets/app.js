@@ -60,6 +60,23 @@
     });
   }
 
+  // Active section in the primary nav (styling hook: [aria-current="true"])
+  function syncNavSpy(y) {
+    const links = document.querySelectorAll('.site-nav a[href^="#"]');
+    if (!links.length) return;
+    const line = y + window.innerHeight * 0.35;
+    let activeId = '';
+    links.forEach((link) => {
+      const section = document.getElementById(link.getAttribute('href').slice(1));
+      if (!section) return;
+      if (section.offsetTop <= line && section.offsetTop + section.offsetHeight > line) activeId = section.id;
+    });
+    links.forEach((link) => {
+      if (link.getAttribute('href') === `#${activeId}`) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
   function renderScrollState() {
     scrollQueued = false;
     const y = window.scrollY;
@@ -71,6 +88,8 @@
       const p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
       progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
     }
+
+    syncNavSpy(y);
 
     if (!motionActive || !finePointer) return;
 
@@ -151,6 +170,7 @@
 
   // CMS-rendered cards join the one-way reveal + tilt system
   window.addEventListener('km:cms-updated', (event) => {
+    queueScroll();
     const host = (event.detail && event.detail.root) || document;
     host.querySelectorAll('[data-reveal]').forEach((el) => {
       if (el.classList.contains('is-in')) return;
@@ -647,11 +667,11 @@
       let hasError = false;
 
       const fields = [
-        { id: 'name', errId: 'nameError', check: (v) => v.trim().length > 0 },
+        { id: 'name', errId: 'nameError', check: (v) => v.trim().length >= 2 },
         { id: 'email', errId: 'emailError', check: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
         { id: 'service', errId: 'serviceError', check: (v) => v !== '' && v !== null },
         { id: 'budget', errId: 'budgetError', check: (v) => v !== '' && v !== null },
-        { id: 'message', errId: 'messageError', check: (v) => v.trim().length > 3 }
+        { id: 'message', errId: 'messageError', check: (v) => v.trim().length >= 3 }
       ];
 
       fields.forEach((f) => {
@@ -691,12 +711,20 @@
           submitBtn.textContent = 'Sending message…';
         }
 
+        let formError = form.querySelector('.contact-submit-error');
+        if (formError) formError.remove();
+
         const showSuccess = (isDirect) => {
-          const successName = document.getElementById('successName');
-          if (successName) successName.textContent = nameVal || 'friend';
+          const successHeading = formSuccess ? formSuccess.querySelector('h3') : null;
+          if (successHeading && isDirect) {
+            successHeading.innerHTML = 'Enquiry received, <span id="successName">' + (nameVal || 'friend') + '</span>.';
+          } else {
+            const successName = document.getElementById('successName');
+            if (successName) successName.textContent = nameVal || 'friend';
+          }
           const successDesc = document.querySelector('.form-success p');
           if (successDesc && isDirect) {
-            successDesc.innerHTML = 'Your message has been sent directly to Kuldeep. You will hear back within 24–48 hours at <strong>' + emailVal + '</strong>.';
+            successDesc.innerHTML = 'Your project enquiry has been sent directly to Kuldeep’s dashboard. You will hear back within 24–48 hours at <strong>' + emailVal + '</strong>.';
           }
           form.style.display = 'none';
           if (formSuccess) formSuccess.style.display = 'block';
@@ -710,10 +738,23 @@
           })
             .then(async (res) => {
               const data = await res.json().catch(() => ({}));
-              if (!res.ok) throw new Error(data.error || 'Could not send message. Please try again.');
+              if (!res.ok) {
+                const err = new Error(data.error || 'Could not send enquiry. Please try again.');
+                err.isValidation = res.status >= 400 && res.status < 500;
+                throw err;
+              }
               showSuccess(true);
             })
-            .catch(() => {
+            .catch((err) => {
+              if (err && err.isValidation) {
+                const box = document.createElement('p');
+                box.className = 'field-error contact-submit-error';
+                box.style.display = 'block';
+                box.style.marginTop = '12px';
+                box.textContent = err.message;
+                form.append(box);
+                return;
+              }
               const recipient = document.querySelector('.contact-details a[href^="mailto:"]');
               if (recipient) {
                 const body = 'Name: ' + nameVal + '\nEmail: ' + emailVal + '\nService: ' + serviceVal + '\nBudget: ' + budgetVal + '\n\n' + messageVal;

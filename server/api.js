@@ -1561,6 +1561,48 @@ async function handleAdminApi(req, res, url) {
     const db = dbModule.load();
     return sendJson(res, 200, { enquiries: db.enquiries || [] });
   }
+  if (p === '/api/admin/enquiries' && req.method === 'POST') {
+    const body = await readJson(req);
+    const name = str(body.name, 100);
+    const email = str(body.email, 120);
+    const service = str(body.service || 'General Enquiry', 100);
+    const budget = str(body.budget || '', 60);
+    const message = str(body.message, 5000);
+    if (name.length < 2) throw new HttpError(422, 'Please enter the client name (at least 2 characters).');
+    if (!EMAIL_RE.test(email)) throw new HttpError(422, 'Please enter a valid client email address.');
+    if (message.length < 3) throw new HttpError(422, 'Please enter enquiry details (at least 3 characters).');
+    const db = dbModule.load();
+    if (!Array.isArray(db.enquiries)) db.enquiries = [];
+    const enquiry = {
+      id: dbModule.uid('enq_'),
+      name,
+      email,
+      service,
+      budget,
+      message,
+      status: body.status === 'read' || body.status === 'replied' ? body.status : 'unread',
+      source: 'admin',
+      createdAt: new Date().toISOString()
+    };
+    db.enquiries.unshift(enquiry);
+    audit(found.admin.email, 'enquiry.created', 'enquiry', enquiry.id, enquiry.service);
+    await dbModule.mirrorContactEnquiry(enquiry);
+    await dbModule.save();
+    return sendJson(res, 201, { enquiry });
+  }
+  if (p === '/api/admin/enquiries/mark-all-read' && req.method === 'POST') {
+    const db = dbModule.load();
+    let updated = 0;
+    (db.enquiries || []).forEach((item) => {
+      if ((item.status || 'unread') === 'unread') {
+        item.status = 'read';
+        updated += 1;
+      }
+    });
+    audit(found.admin.email, 'enquiry.mark_all_read', 'enquiry', 'all', String(updated));
+    await dbModule.save();
+    return sendJson(res, 200, { ok: true, updated });
+  }
 
   const enquiryMatch = /^\/api\/admin\/enquiries\/([^/]+)$/.exec(p);
   if (enquiryMatch) {
