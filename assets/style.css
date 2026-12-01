@@ -21,6 +21,7 @@
   --line: rgba(207, 235, 223, 0.14);
   --line-strong: rgba(207, 235, 223, 0.32);
 
+  --font-display: "Italiana", Georgia, "Times New Roman", serif;
   --font-sans: "Manrope", "Inter", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "DM Mono", "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -3991,4 +3992,54 @@ body.art-open { overflow: hidden; }
 .site-toast[data-state='error'] .site-toast-icon {
   background: rgba(255, 118, 118, 0.2);
   color: #FF9494;
+}
+
+/* ---------- Editorial Display Font (Italiana) ---------- */
+body:not(.admin-body) :is(
+  .hero-title,
+  .section-title,
+  .cap-intro h2,
+  .about-copy h2,
+  .exp-intro h2,
+  .contact-info h2,
+  .footer-statement p,
+  .project-title,
+  .dialog-copy h2,
+  .art-dialog-head h2,
+  .case-hero h1,
+  .service-hero h1,
+  .case-gallery-head h2,
+  .case-more-head h2,
+  .service-detail h2,
+  .reviews-page-grid > section > h2,
+  .review-form h2
+) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  line-height: 1.06;
+}
+body:not(.admin-body) .hero-title {
+  font-size: clamp(3.35rem, 8.2vw, 6.8rem);
+  letter-spacing: -0.01em;
+  line-height: 0.96;
+}
+body:not(.admin-body) .section-title {
+  font-size: clamp(2.35rem, 5vw, 3.9rem);
+}
+body:not(.admin-body) .footer-statement p {
+  font-size: clamp(2.15rem, 5.4vw, 3.85rem);
+  letter-spacing: -0.01em;
+}
+body:not(.admin-body) .project-title .tail {
+  font-weight: 400;
+}
+body:not(.admin-body) .case-hero h1,
+body:not(.admin-body) .service-hero h1 {
+  letter-spacing: -0.01em;
+  line-height: 1.04;
+}
+@media (max-width: 640px) {
+  body:not(.admin-body) .hero-title { font-size: clamp(3.1rem, 14vw, 4.4rem); }
+  body:not(.admin-body) .section-title { font-size: clamp(2.05rem, 8.5vw, 2.75rem); }
 }

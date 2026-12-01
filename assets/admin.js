@@ -2849,7 +2849,7 @@
       ),
       h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Cover image' }),
         h('div', { class: 'row' }, field('Cover image URL', cover), picker ? field('Media library', picker) : null),
-        h('div', { class: 'a-actions', style: 'margin-bottom: 12px;' }, serviceUploadBtn, serviceCoverInput),
+        h('div', { class: 'a-actions', style: 'margin: 14px 0 16px;' }, serviceUploadBtn, serviceCoverInput),
         field('Cover alt text', coverAlt)
       ),
       h('details', { class: 'a-card editor-section' }, h('summary', { text: 'Search & publishing' }),
