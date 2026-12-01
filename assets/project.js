@@ -442,19 +442,32 @@
     let navBlock = null;
     const currentIndex = allProjects.findIndex((p) => p.slug === project.slug);
     if (currentIndex !== -1 && allProjects.length > 1) {
-      const prevProject = allProjects[(currentIndex - 1 + allProjects.length) % allProjects.length];
-      const nextProject = allProjects[(currentIndex + 1) % allProjects.length];
-
-      navBlock = el('nav', { class: 'case-prev-next-nav', 'aria-label': 'Project navigation' },
-        el('a', { class: 'case-nav-btn case-nav-prev', href: projectUrl(prevProject.slug) },
-          el('span', { class: 'case-nav-label mono', text: '← Previous project' }),
-          el('strong', { class: 'case-nav-title', text: prevProject.title })
-        ),
-        el('a', { class: 'case-nav-btn case-nav-next', href: projectUrl(nextProject.slug) },
-          el('span', { class: 'case-nav-label mono', text: 'Next project →' }),
-          el('strong', { class: 'case-nav-title', text: nextProject.title })
-        )
-      );
+      const prevProject = allProjects.length > 2 || currentIndex === allProjects.length - 1
+        ? allProjects[(currentIndex - 1 + allProjects.length) % allProjects.length]
+        : null;
+      const nextProject = allProjects.length > 2 || currentIndex === 0
+        ? allProjects[(currentIndex + 1) % allProjects.length]
+        : null;
+      const navButtons = [];
+      if (prevProject) {
+        navButtons.push(
+          el('a', { class: 'case-nav-btn case-nav-prev', href: projectUrl(prevProject.slug) },
+            el('span', { class: 'case-nav-label mono', text: '← Previous project' }),
+            el('strong', { class: 'case-nav-title', text: prevProject.title })
+          )
+        );
+      }
+      if (nextProject && (!prevProject || nextProject.slug !== prevProject.slug)) {
+        navButtons.push(
+          el('a', { class: 'case-nav-btn case-nav-next', href: projectUrl(nextProject.slug) },
+            el('span', { class: 'case-nav-label mono', text: 'Next project →' }),
+            el('strong', { class: 'case-nav-title', text: nextProject.title })
+          )
+        );
+      }
+      if (navButtons.length) {
+        navBlock = el('nav', { class: 'case-prev-next-nav', 'aria-label': 'Project navigation' }, ...navButtons);
+      }
     }
 
     // More selected work grid (all other projects)

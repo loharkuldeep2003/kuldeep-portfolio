@@ -1428,6 +1428,42 @@ function usesFirestore() { return Boolean(remoteStore) && process.env.DATA_STORE
 function usesSupabase() { return Boolean(remoteStore) && process.env.DATA_STORE === 'supabase'; }
 function usesRemoteStore() { return Boolean(remoteStore); }
 
+// Mirror a contact enquiry into the Supabase `contact_enquiries` table. The
+// connected store already holds the project URL and its server-only key, so
+// credential names never leave the datastore layer.
+async function mirrorContactEnquiry(enquiry) {
+  if (!usesSupabase() || !remoteStore || !remoteStore.baseUrl || !remoteStore.key) return false;
+  const legacyJwt = remoteStore.key.split('.').length === 3;
+  try {
+    const url = new URL('/rest/v1/contact_enquiries', remoteStore.baseUrl);
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        apikey: remoteStore.key,
+        ...(legacyJwt ? { Authorization: `Bearer ${remoteStore.key}` } : {}),
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify({
+        id: enquiry.id,
+        name: enquiry.name,
+        email: enquiry.email,
+        service: enquiry.service,
+        budget: enquiry.budget,
+        message: enquiry.message,
+        status: 'unread',
+        ip: enquiry.ipHash,
+        user_agent: enquiry.userAgent,
+        created_at: enquiry.createdAt
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function initialize() {
   const mode = process.env.DATA_STORE || 'json';
   if (!['json', 'firestore', 'supabase'].includes(mode)) throw new Error('DATA_STORE must be json, firestore, or supabase.');
@@ -1453,10 +1489,20 @@ function withRequest(task) {
     await writeChain.catch(() => {});
     if (!cache || await remoteStore.refreshNeeded()) cache = await remoteStore.load();
     try { return await task(); }
-    finally { await writeChain; }
+    finally { await writeChain.catch(() => {}); }
   });
   requestChain = run.catch(() => {});
   return run;
+}
+
+async function reload() {
+  if (remoteStore) {
+    await writeChain.catch(() => {});
+    cache = await remoteStore.load();
+    return cache;
+  }
+  cache = null;
+  return load();
 }
 
 function ensureDir() {
@@ -1565,12 +1611,14 @@ module.exports = {
   DB_FILE,
   SCHEMA_VERSION,
   load,
+  reload,
   save,
   initialize,
   usesFirestore,
   usesSupabase,
   usesRemoteStore,
   withRequest,
+  mirrorContactEnquiry,
   uid,
   logActivity,
   createDefaultDb,

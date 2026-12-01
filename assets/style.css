@@ -3917,3 +3917,25 @@ body.art-open { overflow: hidden; }
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-height: 500px) and (max-width: 960px) {
+  html {
+    scroll-padding-top: 62px;
+  }
+  section[id],
+  .footer {
+    scroll-margin-top: 62px;
+  }
+  .header-inner {
+    height: 54px;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 11px;
+  }
+  .site-header .btn-sm {
+    padding: 8px 14px;
+    min-height: 36px;
+  }
+}

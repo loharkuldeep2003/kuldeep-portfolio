@@ -921,6 +921,7 @@
   }
 
   function renderTab() {
+    document.querySelectorAll('.prj-menu-pop.is-floating').forEach((node) => node.remove());
     const tab = TABS.find((item) => item.id === state.tab) || TABS[0];
     try { localStorage.setItem('km-admin-tab', tab.id); } catch {}
     dashView.dataset.activeTab = tab.id;
@@ -990,6 +991,7 @@
   function smoothPath(points) {
     if (!points.length) return '';
     if (points.length === 1) return `M${points[0].x},${points[0].y} L${points[0].x + 1},${points[0].y}`;
+    const clampY = (y, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), y));
     let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
     for (let i = 0; i < points.length - 1; i += 1) {
       const p0 = points[i === 0 ? i : i - 1];
@@ -997,9 +999,9 @@
       const p2 = points[i + 1];
       const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
       const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp1y = clampY(p1.y + (p2.y - p0.y) / 6, p1.y, p2.y);
       const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      const cp2y = clampY(p2.y - (p3.y - p1.y) / 6, p1.y, p2.y);
       d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
     }
     return d;
@@ -1592,11 +1594,35 @@
 
   function buildProjectActionMenu(project) {
     const wrap = h('div', { class: 'prj-menu-wrap' });
-    const btn = h('button', { class: 'prj-menu-btn', type: 'button', 'aria-label': `Actions for ${project.title}`, text: '⋯' });
+    const btn = h('button', {
+      class: 'prj-menu-btn',
+      type: 'button',
+      'aria-label': `Actions for ${project.title}`,
+      'aria-expanded': 'false',
+      text: '⋯'
+    });
     const pop = h('div', { class: 'prj-menu-pop', hidden: true });
-    const close = () => { pop.hidden = true; };
+    const close = () => {
+      pop.hidden = true;
+      pop.classList.remove('is-floating');
+      btn.setAttribute('aria-expanded', 'false');
+      if (pop.parentElement === document.body) wrap.append(pop);
+    };
+    const positionFloatingPop = () => {
+      if (pop.hidden) return;
+      const rect = btn.getBoundingClientRect();
+      const popRect = pop.getBoundingClientRect();
+      const margin = 12;
+      let top = rect.bottom + 6;
+      if (top + popRect.height > window.innerHeight - margin) {
+        top = Math.max(margin, rect.top - popRect.height - 6);
+      }
+      const left = Math.max(margin, Math.min(window.innerWidth - popRect.width - margin, rect.right - popRect.width));
+      pop.style.top = `${Math.round(top)}px`;
+      pop.style.left = `${Math.round(left)}px`;
+    };
 
-    pop.append(
+    const items = [
       h('button', { type: 'button', text: 'View Details', onclick: () => { close(); state.projectId = null; state.projectDetailId = project.id; state.projectDetailSection = 'comments'; renderTab(); } }),
       h('button', { type: 'button', text: 'Edit Project', onclick: () => { close(); state.projectDetailId = null; state.projectId = project.id; renderTab(); } }),
       (project.archived || project.status !== 'published')
@@ -1611,17 +1637,38 @@
         ? h('button', { type: 'button', text: 'Restore', onclick: () => { close(); restoreProject(project); } })
         : h('button', { type: 'button', text: 'Archive', onclick: () => { close(); archiveProject(project); } }),
       h('button', { class: 'is-danger', type: 'button', text: 'Delete Permanently', onclick: () => { close(); deleteProject(project); } })
-    );
+    ].filter(Boolean);
+    pop.append(...items);
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const willOpen = pop.hidden;
-      document.querySelectorAll('.prj-menu-pop').forEach((other) => { other.hidden = true; });
-      pop.hidden = !willOpen;
+      document.querySelectorAll('.prj-menu-pop').forEach((other) => {
+        if (other !== pop) {
+          other.hidden = true;
+          other.classList.remove('is-floating');
+        }
+      });
+      document.querySelectorAll('.prj-menu-btn[aria-expanded="true"]').forEach((otherBtn) => {
+        if (otherBtn !== btn) otherBtn.setAttribute('aria-expanded', 'false');
+      });
+      if (willOpen) {
+        document.body.append(pop);
+        pop.classList.add('is-floating');
+        pop.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        positionFloatingPop();
+      } else {
+        close();
+      }
     });
     document.addEventListener('click', (e) => {
-      if (!pop.hidden && !wrap.contains(e.target)) close();
+      if (!pop.hidden && !wrap.contains(e.target) && !pop.contains(e.target)) close();
     });
+    window.addEventListener('resize', close, { passive: true });
+    window.addEventListener('scroll', (e) => {
+      if (!pop.hidden && e.target !== pop && !pop.contains(e.target)) close();
+    }, { capture: true, passive: true });
 
     wrap.append(btn, pop);
     return wrap;
@@ -1759,7 +1806,10 @@
             h('h2', { text: 'Projects' }),
             h('p', { text: 'Manage your portfolio projects, case studies, and visual work.' })
           ),
-          h('button', { class: 'a-btn primary', type: 'button', text: '+ New Project', onclick: () => { state.projectId = 'new'; renderTab(); } })
+          h('div', { class: 'a-actions' },
+            h('a', { class: 'a-btn a-btn-sm', href: '/', target: '_blank', rel: 'noopener', text: 'View site ↗' }),
+            h('button', { class: 'a-btn primary', type: 'button', text: '+ New Project', onclick: () => { state.projectId = 'new'; renderTab(); } })
+          )
         ),
         h('div', { class: 'prj-toolbar' },
           search,
@@ -1807,11 +1857,9 @@
   function projectGridCard(project) {
     const views = projectViewsCount(project.slug);
     const mediaBox = h('div', { class: 'prj-card-media' },
-      renderCoverMediaThumb(project.cover, project.coverAlt || project.title, project.coverKind === 'video'),
-      buildProjectActionMenu(project)
+      renderCoverMediaThumb(project.cover, project.coverAlt || project.title, project.coverKind === 'video')
     );
-    mediaBox.addEventListener('click', (e) => {
-      if (e.target.closest('.prj-menu-wrap')) return;
+    mediaBox.addEventListener('click', () => {
       state.projectDetailId = project.id;
       state.projectId = null;
       state.projectDetailSection = 'comments';
@@ -1820,6 +1868,7 @@
 
     return h('article', { class: 'prj-grid-card' },
       mediaBox,
+      buildProjectActionMenu(project),
       h('div', { class: 'prj-card-body' },
         h('div', { class: 'prj-row-title', text: project.title, onclick: () => { state.projectDetailId = project.id; state.projectId = null; renderTab(); } }),
         h('div', { class: 'prj-card-meta-row' },

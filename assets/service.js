@@ -32,9 +32,22 @@
     return /\.(mp4|webm|mov|ogg|m4v)$/i.test(clean) || clean.startsWith('data:video/');
   }
 
+  const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
+
+  function resolveAsset(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^(https?:|data:|blob:|\/)/i.test(raw)) return raw;
+    return isClean ? `/${raw.replace(/^\.\//, '')}` : raw;
+  }
+
+  function routeUrl(cleanPath, legacyPath) {
+    return isClean ? cleanPath : legacyPath;
+  }
+
   function renderMedia(src, alt, className = '') {
     if (!src) return img(src, alt, className);
-    const cleanSrc = src;
+    const cleanSrc = resolveAsset(src);
     if (isVideoSource(cleanSrc)) {
       const video = el('video', {
         src: cleanSrc,
@@ -52,7 +65,7 @@
   }
 
   function img(src, alt, className = '') {
-    const cleanSrc = src;
+    const cleanSrc = resolveAsset(src);
     const image = el('img', { src: cleanSrc || FALLBACK_IMAGE, alt: alt || '', class: className, loading: 'lazy', decoding: 'async' });
     image.addEventListener('error', () => { image.src = FALLBACK_IMAGE; }, { once: true });
     return image;
@@ -111,8 +124,8 @@
       el(
         'div',
         { class: 'service-cta-row' },
-        el('a', { class: 'btn btn-primary', href: 'contact.html' }, service.ctaLabel || 'Start a project', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' })),
-        el('a', { class: 'btn btn-ghost', href: 'index.html#work' }, 'See selected work', el('span', { class: 'arr', 'aria-hidden': 'true', text: '→' }))
+        el('a', { class: 'btn btn-primary', href: routeUrl('/contact', 'contact.html') }, service.ctaLabel || 'Start a project', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' })),
+        el('a', { class: 'btn btn-ghost', href: routeUrl('/#work', 'index.html#work') }, 'See selected work', el('span', { class: 'arr', 'aria-hidden': 'true', text: '→' }))
       )
     );
 
@@ -149,7 +162,7 @@
             'div',
             { class: 'related-work' },
             ...data.relatedProjects.map((project) =>
-              el('a', { class: 'related-card', href: `project.html?slug=${project.slug}` },
+              el('a', { class: 'related-card', href: routeUrl(`/project/${encodeURIComponent(project.slug)}`, `project.html?slug=${encodeURIComponent(project.slug)}`) },
                 renderMedia(project.cover, project.coverAlt || project.title),
                 el('div', { class: 'related-body' },
                   el('h3', { text: project.title }),
@@ -169,7 +182,7 @@
       el('div', { class: 'state-box' },
         el('h1', { text: 'Service not found' }),
         el('p', { text: message || 'This service is unavailable or has not been published.' }),
-        el('a', { class: 'btn btn-primary', href: 'services.html' }, 'View services', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
+        el('a', { class: 'btn btn-primary', href: routeUrl('/services', 'services.html') }, 'View services', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
       )
     );
   }

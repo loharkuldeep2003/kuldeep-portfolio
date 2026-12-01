@@ -483,24 +483,7 @@ function ensureAnalyticsDay(settings, day) {
   });
 }
 
-async function trackPublicEvent(req, body) {
-  if (process.env.ANALYTICS_ENABLED === 'false') return { ok: true, enabled: false };
-  const allowed = ['page_view', 'project_view', 'contact_intent', 'cta_click', 'button_click', 'scroll_milestone', 'video_play', 'engagement_ping'];
-  const event = allowed.includes(body.event) ? body.event : null;
-  if (!event) throw new HttpError(422, 'Unknown analytics event.');
-  const route = normalizeAnalyticsPath(body.path);
-  if (!route) throw new HttpError(422, 'Invalid analytics path.');
-  const db = dbModule.load();
-  const now = Date.now();
-  const rateKey = crypto.createHash('sha256').update(String(db.settings.ipSalt || '') + auth.clientIp(req)).digest('hex');
-  const previous = analyticsThrottle.get(rateKey);
-  if (previous && now - previous.startedAt < 60 * 60 * 1000 && previous.count >= 400) return { ok: true, limited: true };
-  if (!previous || now - previous.startedAt >= 60 * 60 * 1000) analyticsThrottle.set(rateKey, { startedAt: now, count: 1 });
-  else previous.count += 1;
-  if (analyticsThrottle.size > 5000) {
-    for (const [key, value] of analyticsThrottle) if (now - value.startedAt >= 60 * 60 * 1000) analyticsThrottle.delete(key);
-  }
-
+function applyPublicEventToDb(db, req, body, rateKey, now, event, route) {
   const day = istDateKey(now);
   const hour = istHourKey(now);
   const row = ensureAnalyticsDay(db.settings, day);
@@ -599,7 +582,40 @@ async function trackPublicEvent(req, body) {
 
   const cutoff = shiftDateKey(day, -365);
   Object.keys(db.settings.analytics).forEach((date) => { if (date < cutoff) delete db.settings.analytics[date]; });
-  await dbModule.save();
+}
+
+async function trackPublicEvent(req, body) {
+  if (process.env.ANALYTICS_ENABLED === 'false') return { ok: true, enabled: false };
+  const allowed = ['page_view', 'project_view', 'contact_intent', 'cta_click', 'button_click', 'scroll_milestone', 'video_play', 'engagement_ping'];
+  const event = allowed.includes(body.event) ? body.event : null;
+  if (!event) throw new HttpError(422, 'Unknown analytics event.');
+  const route = normalizeAnalyticsPath(body.path);
+  if (!route) throw new HttpError(422, 'Invalid analytics path.');
+  const initialDb = dbModule.load();
+  const now = Date.now();
+  const rateKey = crypto.createHash('sha256').update(String(initialDb.settings.ipSalt || '') + auth.clientIp(req)).digest('hex');
+  const previous = analyticsThrottle.get(rateKey);
+  if (previous && now - previous.startedAt < 60 * 60 * 1000 && previous.count >= 400) return { ok: true, limited: true };
+  if (!previous || now - previous.startedAt >= 60 * 60 * 1000) analyticsThrottle.set(rateKey, { startedAt: now, count: 1 });
+  else previous.count += 1;
+  if (analyticsThrottle.size > 5000) {
+    for (const [key, value] of analyticsThrottle) if (now - value.startedAt >= 60 * 60 * 1000) analyticsThrottle.delete(key);
+  }
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const db = attempt === 0 ? initialDb : await dbModule.reload();
+    applyPublicEventToDb(db, req, body, rateKey, now, event, route);
+    try {
+      await dbModule.save();
+      return { ok: true, enabled: true };
+    } catch (err) {
+      if (err && err.status === 409 && attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, 35 + attempt * 55));
+        continue;
+      }
+      throw err;
+    }
+  }
   return { ok: true, enabled: true };
 }
 
