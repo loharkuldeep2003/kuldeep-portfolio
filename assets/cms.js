@@ -318,8 +318,33 @@
     return el('div', { class: 'tool', 'data-reveal': '' }, iconEl, info);
   }
 
+  function isCodeTool(tool) {
+    if (!tool) return false;
+    if (String(tool.group || '').toLowerCase() === 'code') return true;
+    const cat = String(tool.category || '').toUpperCase();
+    const name = String(tool.name || '').toLowerCase();
+    return /^(CODE|MARKUP|STYLING|FRONTEND|BACKEND|VERSION|DEV|WEB|ENGINEERING)$/i.test(cat) ||
+      ['html', 'css', 'javascript', 'react', 'node', 'git', 'typescript', 'next', 'tailwind'].some((kw) => name.includes(kw));
+  }
+
   function renderTools(tools) {
     if (!Array.isArray(tools) || !tools.length) return;
+    const designGrid = document.querySelector('.tools-grid--design');
+    const codeGrid = document.querySelector('.tools-grid--code');
+    if (designGrid && codeGrid) {
+      const designTools = tools.filter((t) => !isCodeTool(t));
+      const codeTools = tools.filter((t) => isCodeTool(t));
+      if (designTools.length) {
+        designGrid.textContent = '';
+        designTools.forEach((tool) => designGrid.append(toolCard(tool)));
+      }
+      if (codeTools.length) {
+        codeGrid.textContent = '';
+        codeTools.forEach((tool) => codeGrid.append(toolCard(tool)));
+      }
+      dispatchUpdate(document.getElementById('toolkit') || designGrid);
+      return;
+    }
     const grid = document.querySelector('.tools-grid');
     if (!grid) return;
     grid.textContent = '';

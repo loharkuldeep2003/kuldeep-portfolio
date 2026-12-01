@@ -923,6 +923,48 @@ window.PORTFOLIO_DATA = {
       "category": "3D",
       "icon": "assets/tools/spline.svg",
       "order": 10
+    },
+    {
+      "id": "tool_html5",
+      "name": "HTML5",
+      "category": "CODE",
+      "icon": "assets/tools/html5.svg",
+      "order": 11
+    },
+    {
+      "id": "tool_css3",
+      "name": "CSS3",
+      "category": "CODE",
+      "icon": "assets/tools/css3.svg",
+      "order": 12
+    },
+    {
+      "id": "tool_javascript",
+      "name": "JavaScript",
+      "category": "CODE",
+      "icon": "assets/tools/javascript.svg",
+      "order": 13
+    },
+    {
+      "id": "tool_react",
+      "name": "React",
+      "category": "CODE",
+      "icon": "assets/tools/react.svg",
+      "order": 14
+    },
+    {
+      "id": "tool_nodejs",
+      "name": "Node.js",
+      "category": "CODE",
+      "icon": "assets/tools/nodejs.svg",
+      "order": 15
+    },
+    {
+      "id": "tool_git",
+      "name": "Git",
+      "category": "CODE",
+      "icon": "assets/tools/git.svg",
+      "order": 16
     }
   ],
   "content": {

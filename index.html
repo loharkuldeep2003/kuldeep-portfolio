@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/style.css?v=20261201a" />
+  <link rel="stylesheet" href="/assets/style.css?v=20261201b" />
   <noscript>
     <style>
       html.has-reveal [data-reveal], [data-reveal] {
@@ -413,48 +413,148 @@
         </header>
 
         <div class="section-body">
-          <div class="process-track" id="processTrack" data-stagger data-reveal>
-            <div class="process-line" aria-hidden="true"></div>
+          <div class="process-roadmap" id="processRoadmap" data-reveal>
+            <div class="roadmap-steps" role="list">
+              <article class="roadmap-step process-step is-unlocked is-active" data-step="0" tabindex="0" role="listitem">
+                <div class="roadmap-marker" aria-hidden="true">
+                  <span class="roadmap-dot"></span>
+                  <span class="roadmap-num mono">01</span>
+                </div>
+                <div class="roadmap-copy">
+                  <h3>Discover &amp; Audit</h3>
+                  <p>Research, audit and understand the brief.</p>
+                </div>
+              </article>
 
-            <article class="process-step" style="--delay:0ms" tabindex="0" role="button">
-              <span class="step-node" aria-hidden="true"></span>
-              <span class="step-num">01</span>
-              <h3>Discover &amp; Audit</h3>
-              <p>Research, audit and understand the brief.</p>
-              <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span>
-            </article>
+              <article class="roadmap-step process-step" data-step="1" tabindex="0" role="listitem">
+                <div class="roadmap-marker" aria-hidden="true">
+                  <span class="roadmap-dot"></span>
+                  <span class="roadmap-num mono">02</span>
+                </div>
+                <div class="roadmap-copy">
+                  <h3>Strategy &amp; Positioning</h3>
+                  <p>Shape the direction and the story.</p>
+                </div>
+              </article>
 
-            <article class="process-step" style="--delay:120ms" tabindex="0" role="button">
-              <span class="step-node" aria-hidden="true"></span>
-              <span class="step-num">02</span>
-              <h3>Strategy &amp; Positioning</h3>
-              <p>Shape the direction and the story.</p>
-              <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span>
-            </article>
+              <article class="roadmap-step process-step" data-step="2" tabindex="0" role="listitem">
+                <div class="roadmap-marker" aria-hidden="true">
+                  <span class="roadmap-dot"></span>
+                  <span class="roadmap-num mono">03</span>
+                </div>
+                <div class="roadmap-copy">
+                  <h3>Design &amp; Exploration</h3>
+                  <p>Explore type, form and visual systems.</p>
+                </div>
+              </article>
 
-            <article class="process-step is-active" style="--delay:240ms" tabindex="0" role="button">
-              <span class="step-node" aria-hidden="true"></span>
-              <span class="step-num">03</span>
-              <h3>Design &amp; Exploration</h3>
-              <p>Explore type, form and visual systems.</p>
-              <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span>
-            </article>
+              <article class="roadmap-step process-step" data-step="3" tabindex="0" role="listitem">
+                <div class="roadmap-marker" aria-hidden="true">
+                  <span class="roadmap-dot"></span>
+                  <span class="roadmap-num mono">04</span>
+                </div>
+                <div class="roadmap-copy">
+                  <h3>Refinement &amp; Systems</h3>
+                  <p>Refine, systemise and test every touchpoint.</p>
+                </div>
+              </article>
 
-            <article class="process-step" style="--delay:360ms" tabindex="0" role="button">
-              <span class="step-node" aria-hidden="true"></span>
-              <span class="step-num">04</span>
-              <h3>Refinement &amp; Systems</h3>
-              <p>Refine, systemise and test every touchpoint.</p>
-              <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span>
-            </article>
+              <article class="roadmap-step process-step" data-step="4" tabindex="0" role="listitem">
+                <div class="roadmap-marker" aria-hidden="true">
+                  <span class="roadmap-dot"></span>
+                  <span class="roadmap-num mono">05</span>
+                </div>
+                <div class="roadmap-copy">
+                  <h3>Delivery &amp; Handover</h3>
+                  <p>Deliver files, guidelines and a clean handover.</p>
+                </div>
+              </article>
+            </div>
 
-            <article class="process-step" style="--delay:480ms" tabindex="0" role="button">
-              <span class="step-node" aria-hidden="true"></span>
-              <span class="step-num">05</span>
-              <h3>Delivery &amp; Handover</h3>
-              <p>Deliver files, guidelines and a clean handover.</p>
-              <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span>
-            </article>
+            <div class="roadmap-stage" aria-hidden="true">
+              <div class="roadmap-stage-meta mono">
+                <span>WORKFLOW ROUTE</span>
+                <span id="roadmapProgressLabel">STAGE 01 / 05</span>
+              </div>
+              <svg class="roadmap-svg" id="roadmapSvg" viewBox="0 0 560 660" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="roadRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#C9FF20" stop-opacity="0.7" />
+                    <stop offset="50%" stop-color="#33E891" stop-opacity="0.55" />
+                    <stop offset="100%" stop-color="#C9FF20" stop-opacity="0.75" />
+                  </linearGradient>
+                  <filter id="roadLimeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="7" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <mask id="roadProgressMask" maskUnits="userSpaceOnUse">
+                    <path id="roadmapMaskPath"
+                          d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                          stroke="#ffffff" stroke-width="68" stroke-linecap="round" fill="none" />
+                  </mask>
+                </defs>
+
+                <!-- Faint blueprint preview track -->
+                <path class="roadmap-guide-road"
+                      d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                      stroke="rgba(207, 235, 223, 0.08)" stroke-width="44" stroke-linecap="round" />
+                <path class="roadmap-guide-dash"
+                      d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                      stroke="rgba(207, 235, 223, 0.16)" stroke-width="1.5" stroke-dasharray="6 10" stroke-linecap="round" />
+
+                <!-- Scroll-drawn active road -->
+                <g mask="url(#roadProgressMask)">
+                  <path d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                        stroke="url(#roadRimGrad)" stroke-width="50" stroke-linecap="round" filter="url(#roadLimeGlow)" />
+                  <path d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                        stroke="#193338" stroke-width="44" stroke-linecap="round" />
+                  <path d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                        stroke="#091317" stroke-width="36" stroke-linecap="round" />
+                  <path class="roadmap-center-line"
+                        d="M 85 52 C 105 62, 118 72, 130 78 C 235 120, 435 126, 410 192 C 385 258, 165 254, 140 326 C 115 398, 445 394, 420 462 C 395 530, 275 560, 220 592 C 192 608, 168 622, 150 632"
+                        stroke="#C9FF20" stroke-width="2.5" stroke-dasharray="10 12" stroke-linecap="round" />
+                </g>
+
+                <!-- 5 Milestone Location Pins along the winding road -->
+                <g class="road-pin is-unlocked is-active" data-step="0" transform="translate(130, 78)">
+                  <circle class="pin-pulse" cx="0" cy="0" r="16" />
+                  <path class="pin-body" d="M 0 -4 C -12 -18, -16 -27, -16 -34 A 16 16 0 1 1 16 -34 C 16 -27, 12 -18, 0 -4 Z" />
+                  <circle class="pin-core" cx="0" cy="-34" r="9.5" />
+                  <text class="pin-label" x="0" y="-33.5" text-anchor="middle" dominant-baseline="central">01</text>
+                </g>
+
+                <g class="road-pin" data-step="1" transform="translate(410, 192)">
+                  <circle class="pin-pulse" cx="0" cy="0" r="16" />
+                  <path class="pin-body" d="M 0 -4 C -12 -18, -16 -27, -16 -34 A 16 16 0 1 1 16 -34 C 16 -27, 12 -18, 0 -4 Z" />
+                  <circle class="pin-core" cx="0" cy="-34" r="9.5" />
+                  <text class="pin-label" x="0" y="-33.5" text-anchor="middle" dominant-baseline="central">02</text>
+                </g>
+
+                <g class="road-pin" data-step="2" transform="translate(140, 326)">
+                  <circle class="pin-pulse" cx="0" cy="0" r="16" />
+                  <path class="pin-body" d="M 0 -4 C -12 -18, -16 -27, -16 -34 A 16 16 0 1 1 16 -34 C 16 -27, 12 -18, 0 -4 Z" />
+                  <circle class="pin-core" cx="0" cy="-34" r="9.5" />
+                  <text class="pin-label" x="0" y="-33.5" text-anchor="middle" dominant-baseline="central">03</text>
+                </g>
+
+                <g class="road-pin" data-step="3" transform="translate(420, 462)">
+                  <circle class="pin-pulse" cx="0" cy="0" r="16" />
+                  <path class="pin-body" d="M 0 -4 C -12 -18, -16 -27, -16 -34 A 16 16 0 1 1 16 -34 C 16 -27, 12 -18, 0 -4 Z" />
+                  <circle class="pin-core" cx="0" cy="-34" r="9.5" />
+                  <text class="pin-label" x="0" y="-33.5" text-anchor="middle" dominant-baseline="central">04</text>
+                </g>
+
+                <g class="road-pin" data-step="4" transform="translate(220, 592)">
+                  <circle class="pin-pulse" cx="0" cy="0" r="16" />
+                  <path class="pin-body" d="M 0 -4 C -12 -18, -16 -27, -16 -34 A 16 16 0 1 1 16 -34 C 16 -27, 12 -18, 0 -4 Z" />
+                  <circle class="pin-core" cx="0" cy="-34" r="9.5" />
+                  <text class="pin-label" x="0" y="-33.5" text-anchor="middle" dominant-baseline="central">05</text>
+                </g>
+              </svg>
+            </div>
           </div>
         </div>
       </div>
@@ -650,17 +750,40 @@
           <p class="section-note mono">TOOLS I USE</p>
         </header>
 
-        <div class="tools-grid" data-stagger>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/figma.svg" alt="Figma" width="38" height="38" loading="lazy" /><span><span class="tool-name">Figma</span><span class="tool-cat">UI/UX</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/illustrator.svg" alt="Adobe Illustrator" width="38" height="38" loading="lazy" /><span><span class="tool-name">Adobe Illustrator</span><span class="tool-cat">BRAND</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/photoshop.svg" alt="Adobe Photoshop" width="38" height="38" loading="lazy" /><span><span class="tool-name">Adobe Photoshop</span><span class="tool-cat">BRAND</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/after-effects.svg" alt="After Effects" width="38" height="38" loading="lazy" /><span><span class="tool-name">After Effects</span><span class="tool-cat">3D</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/blender.svg" alt="Blender" width="38" height="38" loading="lazy" /><span><span class="tool-name">Blender</span><span class="tool-cat">3D</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/cinema-4d.svg" alt="Cinema 4D" width="38" height="38" loading="lazy" /><span><span class="tool-name">Cinema 4D</span><span class="tool-cat">3D</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/indesign.svg" alt="InDesign" width="38" height="38" loading="lazy" /><span><span class="tool-name">InDesign</span><span class="tool-cat">BRAND</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/lightroom.svg" alt="Lightroom" width="38" height="38" loading="lazy" /><span><span class="tool-name">Lightroom</span><span class="tool-cat">BRAND</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/principle.svg" alt="Principle" width="38" height="38" loading="lazy" /><span><span class="tool-name">Principle</span><span class="tool-cat">UI/UX</span></span></div>
-          <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/spline.svg" alt="Spline" width="38" height="38" loading="lazy" /><span><span class="tool-name">Spline</span><span class="tool-cat">3D</span></span></div>
+        <div class="toolkit-split">
+          <div class="toolkit-group" data-reveal>
+            <header class="toolkit-group-head">
+              <span class="toolkit-group-tag mono">01 · DESIGN &amp; 3D</span>
+              <h3>Design &amp; Visual Systems</h3>
+            </header>
+            <div class="tools-grid tools-grid--design" data-stagger>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/figma.svg" alt="Figma" width="38" height="38" loading="lazy" /><span><span class="tool-name">Figma</span><span class="tool-cat">UI/UX</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/illustrator.svg" alt="Adobe Illustrator" width="38" height="38" loading="lazy" /><span><span class="tool-name">Adobe Illustrator</span><span class="tool-cat">BRAND</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/photoshop.svg" alt="Adobe Photoshop" width="38" height="38" loading="lazy" /><span><span class="tool-name">Adobe Photoshop</span><span class="tool-cat">BRAND</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/after-effects.svg" alt="After Effects" width="38" height="38" loading="lazy" /><span><span class="tool-name">After Effects</span><span class="tool-cat">3D</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/blender.svg" alt="Blender" width="38" height="38" loading="lazy" /><span><span class="tool-name">Blender</span><span class="tool-cat">3D</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/cinema-4d.svg" alt="Cinema 4D" width="38" height="38" loading="lazy" /><span><span class="tool-name">Cinema 4D</span><span class="tool-cat">3D</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/indesign.svg" alt="InDesign" width="38" height="38" loading="lazy" /><span><span class="tool-name">InDesign</span><span class="tool-cat">BRAND</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/lightroom.svg" alt="Lightroom" width="38" height="38" loading="lazy" /><span><span class="tool-name">Lightroom</span><span class="tool-cat">BRAND</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/principle.svg" alt="Principle" width="38" height="38" loading="lazy" /><span><span class="tool-name">Principle</span><span class="tool-cat">UI/UX</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/spline.svg" alt="Spline" width="38" height="38" loading="lazy" /><span><span class="tool-name">Spline</span><span class="tool-cat">3D</span></span></div>
+            </div>
+          </div>
+
+          <div class="toolkit-group" data-reveal>
+            <header class="toolkit-group-head">
+              <span class="toolkit-group-tag mono">02 · CODE &amp; WEB</span>
+              <h3>Development &amp; Engineering</h3>
+            </header>
+            <div class="tools-grid tools-grid--code" data-stagger>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/html5.svg" alt="HTML5" width="38" height="38" loading="lazy" /><span><span class="tool-name">HTML5</span><span class="tool-cat">CODE</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/css3.svg" alt="CSS3" width="38" height="38" loading="lazy" /><span><span class="tool-name">CSS3</span><span class="tool-cat">CODE</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/javascript.svg" alt="JavaScript" width="38" height="38" loading="lazy" /><span><span class="tool-name">JavaScript</span><span class="tool-cat">CODE</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/react.svg" alt="React" width="38" height="38" loading="lazy" /><span><span class="tool-name">React</span><span class="tool-cat">CODE</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/nodejs.svg" alt="Node.js" width="38" height="38" loading="lazy" /><span><span class="tool-name">Node.js</span><span class="tool-cat">CODE</span></span></div>
+              <div class="tool" data-reveal><img class="tool-icon" src="assets/tools/git.svg" alt="Git" width="38" height="38" loading="lazy" /><span><span class="tool-name">Git</span><span class="tool-cat">CODE</span></span></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -868,10 +991,10 @@
       </div>
     </div>
   </footer>
-  <script src="/assets/gallery.js?v=20261201a" defer></script>
-  <script src="/assets/data.js?v=20261201a"></script>
-  <script src="/assets/cms.js?v=20261201a" defer></script>
-  <script src="/assets/app.js?v=20261201a" defer></script>
+  <script src="/assets/gallery.js?v=20261201b" defer></script>
+  <script src="/assets/data.js?v=20261201b"></script>
+  <script src="/assets/cms.js?v=20261201b" defer></script>
+  <script src="/assets/app.js?v=20261201b" defer></script>
   <script src="/assets/analytics.js" defer></script>
 </body>
 </html>

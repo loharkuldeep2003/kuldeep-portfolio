@@ -1552,8 +1552,14 @@
     { label: 'Cinema 4D (Official)', value: 'assets/tools/cinema-4d.svg' },
     { label: 'InDesign (Official)', value: 'assets/tools/indesign.svg' },
     { label: 'Lightroom (Official)', value: 'assets/tools/lightroom.svg' },
-    { label: 'Principle (Official)', value: 'assets/tools/principle.svg' },
-    { label: 'Spline (Official)', value: 'assets/tools/spline.svg' },
+    { label: 'Principle (Monogram)', value: 'assets/tools/principle.svg' },
+    { label: 'Spline (Monogram)', value: 'assets/tools/spline.svg' },
+    { label: 'HTML5 (Code)', value: 'assets/tools/html5.svg' },
+    { label: 'CSS3 (Code)', value: 'assets/tools/css3.svg' },
+    { label: 'JavaScript (Code)', value: 'assets/tools/javascript.svg' },
+    { label: 'React (Code)', value: 'assets/tools/react.svg' },
+    { label: 'Node.js (Code)', value: 'assets/tools/nodejs.svg' },
+    { label: 'Git (Code)', value: 'assets/tools/git.svg' },
     { label: 'Custom path / URL', value: 'custom' }
   ];
 

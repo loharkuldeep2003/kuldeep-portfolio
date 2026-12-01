@@ -627,14 +627,94 @@
     });
   });
 
-  // 8. PROCESS STEPS TRACK INTERACTION
-  const processSteps = document.querySelectorAll('.process-step');
-  processSteps.forEach((step) => {
-    step.addEventListener('click', () => {
-      processSteps.forEach((s) => s.classList.remove('is-active'));
-      step.classList.add('is-active');
+  // 8. PROCESS WINDING ROADMAP — SCROLL-DRAWN PROGRESS & MILESTONE REVEAL
+  const roadmapEl = document.getElementById('processRoadmap');
+  const roadmapMaskPath = document.getElementById('roadmapMaskPath');
+  const roadmapLabel = document.getElementById('roadmapProgressLabel');
+  const roadmapSteps = Array.from(document.querySelectorAll('.roadmap-step'));
+  const roadmapPins = Array.from(document.querySelectorAll('.road-pin'));
+
+  if (roadmapEl && roadmapMaskPath && roadmapSteps.length) {
+    const roadTotalLen = roadmapMaskPath.getTotalLength();
+    roadmapMaskPath.style.strokeDasharray = `${roadTotalLen} ${roadTotalLen}`;
+    const STEP_THRESHOLDS = [0.06, 0.28, 0.50, 0.72, 0.90];
+    let manualFocusStep = null;
+    let roadmapRaf = 0;
+
+    function applyRoadmapState(progress, focusIdx = null) {
+      const clamped = Math.max(0.08, Math.min(1, progress));
+      roadmapMaskPath.style.strokeDashoffset = `${(roadTotalLen * (1 - clamped)).toFixed(2)}`;
+
+      let activeIdx = 0;
+      STEP_THRESHOLDS.forEach((th, idx) => {
+        if (clamped >= th) activeIdx = idx;
+      });
+      if (focusIdx !== null) activeIdx = focusIdx;
+
+      roadmapSteps.forEach((step, idx) => {
+        const unlocked = clamped >= STEP_THRESHOLDS[idx] || idx <= activeIdx;
+        step.classList.toggle('is-unlocked', unlocked);
+        step.classList.toggle('is-active', idx === activeIdx);
+      });
+
+      roadmapPins.forEach((pin, idx) => {
+        const unlocked = clamped >= STEP_THRESHOLDS[idx] || idx <= activeIdx;
+        pin.classList.toggle('is-unlocked', unlocked);
+        pin.classList.toggle('is-active', idx === activeIdx);
+      });
+
+      if (roadmapLabel) {
+        roadmapLabel.textContent = `STAGE ${String(activeIdx + 1).padStart(2, '0')} / 05`;
+      }
+    }
+
+    function updateRoadmapOnScroll() {
+      roadmapRaf = 0;
+      const rect = roadmapEl.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const enterY = vh * 0.85;
+      const exitY = vh * 0.14;
+      const travel = (enterY - exitY) + Math.max(120, rect.height * 0.45);
+      const covered = enterY - rect.top;
+      const scrollProgress = Math.max(0.08, Math.min(1, covered / travel));
+      applyRoadmapState(scrollProgress, manualFocusStep);
+    }
+
+    function queueRoadmapScroll() {
+      if (roadmapRaf) return;
+      roadmapRaf = requestAnimationFrame(updateRoadmapOnScroll);
+    }
+
+    window.addEventListener('scroll', () => {
+      manualFocusStep = null;
+      queueRoadmapScroll();
+    }, { passive: true });
+    window.addEventListener('resize', queueRoadmapScroll, { passive: true });
+
+    const focusMilestone = (idx) => {
+      manualFocusStep = idx;
+      const targetP = Math.max(0.12, STEP_THRESHOLDS[idx] + 0.06);
+      applyRoadmapState(targetP, idx);
+    };
+
+    roadmapSteps.forEach((step, idx) => {
+      step.addEventListener('click', () => focusMilestone(idx));
+      step.addEventListener('mouseenter', () => focusMilestone(idx));
+      step.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          focusMilestone(idx);
+        }
+      });
     });
-  });
+
+    roadmapPins.forEach((pin, idx) => {
+      pin.addEventListener('click', () => focusMilestone(idx));
+      pin.addEventListener('mouseenter', () => focusMilestone(idx));
+    });
+
+    updateRoadmapOnScroll();
+  }
 
   // 10. CONTACT FORM CLIENT-SIDE VALIDATION
   const form = document.getElementById('contactForm');
