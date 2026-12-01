@@ -642,10 +642,12 @@ function projectPayload(req, slug) {
     throw new HttpError(404, 'Project not found.');
   }
   const services = sortByOrder(db.services.filter((s) => s.status === 'published' && !s.archived));
+  const projects = sortByOrder(db.projects.filter((p) => p.status === 'published' && !p.archived));
   const reviews = approvedReviews(project.slug);
   const comments = approvedComments(project.slug);
   return {
     project: publicProject(project, services),
+    allProjects: projects.map((p) => publicProject(p, services)),
     reviews,
     comments,
     rating: ratingSummary(reviews),

@@ -261,8 +261,11 @@
       }
     }
     const note = section.querySelector('.work-note');
-    if (note) note.hidden = false;
+    if (note) note.hidden = projects.length === 0;
     dispatchUpdate(section);
+    if (grid && section.getBoundingClientRect().top < (window.innerHeight || 800)) {
+      grid.querySelectorAll('[data-reveal]').forEach((card) => card.classList.add('is-in'));
+    }
   }
 
   function serviceCard(service, index) {
@@ -360,13 +363,20 @@
   }
 
   async function init() {
-    let data = window.PORTFOLIO_DATA;
-    if (!data && location.protocol !== 'file:') {
+    let data = null;
+    const workGrid = document.querySelector('#work .work-grid');
+    if (location.protocol !== 'file:') {
+      if (workGrid) {
+        workGrid.style.transition = 'opacity .25s ease';
+        workGrid.style.opacity = '0';
+      }
       try {
-        const response = await fetch('/api/site', { headers: { Accept: 'application/json' } });
+        const response = await fetch('/api/site', { cache: 'no-store', headers: { Accept: 'application/json' } });
         if (response.ok) data = await response.json();
       } catch (err) {}
     }
+    if (!data) data = window.PORTFOLIO_DATA;
+    if (workGrid) workGrid.style.opacity = '1';
     if (!data) return;
 
     applyContent(data.content);

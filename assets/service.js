@@ -183,6 +183,28 @@
       return;
     }
 
+    if (location.protocol !== 'file:') {
+      try {
+        const preview = new URLSearchParams(location.search).get('preview') === '1' ? '?preview=1' : '';
+        const response = await fetch(`/api/services/${encodeURIComponent(slug)}${preview}`, {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          renderMissing(payload.error);
+          return;
+        }
+        render(await response.json());
+        return;
+      } catch (err) {
+        if (!window.PORTFOLIO_DATA) {
+          renderMissing('The service could not be loaded. Please try again.');
+          return;
+        }
+      }
+    }
+
     if (window.PORTFOLIO_DATA && Array.isArray(window.PORTFOLIO_DATA.services)) {
       const service = window.PORTFOLIO_DATA.services.find((s) => s.slug === slug);
       if (service) {
@@ -191,19 +213,7 @@
         return;
       }
     }
-
-    try {
-      const preview = new URLSearchParams(location.search).get('preview') === '1' ? '?preview=1' : '';
-      const response = await fetch(`/api/services/${encodeURIComponent(slug)}${preview}`, { headers: { Accept: 'application/json' } });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        renderMissing(payload.error);
-        return;
-      }
-      render(await response.json());
-    } catch (err) {
-      renderMissing('The service could not be loaded. Please try again.');
-    }
+    renderMissing('The service could not be loaded. Please try again.');
   }
 
   init();

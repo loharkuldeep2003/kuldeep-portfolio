@@ -71,7 +71,53 @@
   }
 
   async function loadReviews() {
-    // Static standalone resolution
+    if (location.protocol !== 'file:') {
+      try {
+        const [reviewsResponse, siteResponse] = await Promise.all([
+          fetch('/api/reviews', { cache: 'no-store' }),
+          fetch('/api/site', { cache: 'no-store' })
+        ]);
+        if (!reviewsResponse.ok || !siteResponse.ok) throw new Error('Reviews are temporarily unavailable. Please try again later.');
+        const reviewData = await reviewsResponse.json();
+        const site = await siteResponse.json();
+        const projects = site.projects || [];
+        projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
+        projects.forEach((project) => {
+          const option = el('option', '', project.title);
+          option.value = project.slug;
+          projectSelect.append(option);
+          if (commentProject) {
+            const commentOption = el('option', '', project.title);
+            commentOption.value = project.slug;
+            commentProject.append(commentOption);
+          }
+        });
+        const selectedProject = new URLSearchParams(location.search).get('project');
+        if (selectedProject && projectsBySlug.has(selectedProject)) {
+          commentProject.value = selectedProject;
+          updateCommentImages();
+        }
+        const rating = reviewData.rating || { average: 0, count: 0 };
+        summary.textContent = rating.count ? `${rating.average} / 5 · ${rating.count} approved review${rating.count === 1 ? '' : 's'}` : 'No approved reviews yet.';
+        list.replaceChildren();
+        const reviews = reviewData.reviews || [];
+        if (!reviews.length) {
+          list.append(el('p', 'reviews-empty', 'No approved reviews yet. If you have worked on a project, share your feedback here.'));
+        } else {
+          reviews.forEach((review) => list.append(renderReview(review)));
+        }
+        await loadImageComments();
+        return;
+      } catch (error) {
+        if (!window.PORTFOLIO_DATA) {
+          summary.textContent = '';
+          list.replaceChildren(el('p', 'reviews-empty', error.message));
+          return;
+        }
+      }
+    }
+
+    // Static standalone fallback resolution
     if (window.PORTFOLIO_DATA) {
       const projects = window.PORTFOLIO_DATA.projects || [];
       projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
@@ -105,49 +151,28 @@
         allReviews.forEach((review) => list.append(renderReview(review)));
       }
       await loadImageComments();
-      return;
-    }
-
-    try {
-      const [reviewsResponse, siteResponse] = await Promise.all([fetch('/api/reviews'), fetch('/api/site')]);
-      if (!reviewsResponse.ok || !siteResponse.ok) throw new Error('Reviews are temporarily unavailable. Please try again later.');
-      const reviewData = await reviewsResponse.json();
-      const site = await siteResponse.json();
-      const projects = site.projects || [];
-      projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
-      projects.forEach((project) => {
-        const option = el('option', '', project.title);
-        option.value = project.slug;
-        projectSelect.append(option);
-        if (commentProject) {
-          const commentOption = el('option', '', project.title);
-          commentOption.value = project.slug;
-          commentProject.append(commentOption);
-        }
-      });
-      const selectedProject = new URLSearchParams(location.search).get('project');
-      if (selectedProject && projectsBySlug.has(selectedProject)) {
-        commentProject.value = selectedProject;
-        updateCommentImages();
-      }
-      const rating = reviewData.rating || { average: 0, count: 0 };
-      summary.textContent = rating.count ? `${rating.average} / 5 · ${rating.count} approved review${rating.count === 1 ? '' : 's'}` : 'No approved reviews yet.';
-      list.replaceChildren();
-      const reviews = reviewData.reviews || [];
-      if (!reviews.length) {
-        list.append(el('p', 'reviews-empty', 'No approved reviews yet. If you have worked on a project, share your feedback here.'));
-      } else {
-        reviews.forEach((review) => list.append(renderReview(review)));
-      }
-      await loadImageComments();
-    } catch (error) {
-      summary.textContent = '';
-      list.replaceChildren(el('p', 'reviews-empty', error.message));
     }
   }
 
   async function loadImageComments() {
     if (!commentList) return;
+    if (location.protocol !== 'file:') {
+      try {
+        const response = await fetch('/api/comments', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Image comments are temporarily unavailable.');
+        const data = await response.json();
+        const comments = data.comments || [];
+        commentList.replaceChildren();
+        if (!comments.length) commentList.append(el('p', 'reviews-empty', 'No approved image comments yet.'));
+        else comments.forEach((comment) => commentList.append(renderImageComment(comment)));
+        return;
+      } catch (error) {
+        if (!window.PORTFOLIO_DATA) {
+          commentList.replaceChildren(el('p', 'reviews-empty', error.message));
+          return;
+        }
+      }
+    }
     if (window.PORTFOLIO_DATA) {
       let storedComments = [];
       try { storedComments = JSON.parse(localStorage.getItem('km_global_comments') || '[]'); } catch (e) {}
@@ -156,18 +181,6 @@
       commentList.replaceChildren();
       if (!comments.length) commentList.append(el('p', 'reviews-empty', 'No approved image comments yet.'));
       else comments.forEach((comment) => commentList.append(renderImageComment(comment)));
-      return;
-    }
-    try {
-      const response = await fetch('/api/comments');
-      if (!response.ok) throw new Error('Image comments are temporarily unavailable.');
-      const data = await response.json();
-      const comments = data.comments || [];
-      commentList.replaceChildren();
-      if (!comments.length) commentList.append(el('p', 'reviews-empty', 'No approved image comments yet.'));
-      else comments.forEach((comment) => commentList.append(renderImageComment(comment)));
-    } catch (error) {
-      commentList.replaceChildren(el('p', 'reviews-empty', error.message));
     }
   }
 

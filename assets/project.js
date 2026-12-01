@@ -390,10 +390,12 @@
       );
     }
 
-    // All projects & more projects shelf
-    const allProjects = (window.PORTFOLIO_DATA && Array.isArray(window.PORTFOLIO_DATA.projects))
-      ? window.PORTFOLIO_DATA.projects
-      : (data.allProjects || []);
+    // All projects & more projects shelf (prefer live non-archived API list)
+    const allProjects = Array.isArray(data.allProjects)
+      ? data.allProjects
+      : ((location.protocol === 'file:' && window.PORTFOLIO_DATA && Array.isArray(window.PORTFOLIO_DATA.projects))
+        ? window.PORTFOLIO_DATA.projects
+        : []);
 
     const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
     const projectUrl = (slug) => isClean ? `/project/${encodeURIComponent(slug)}` : `project.html?slug=${encodeURIComponent(slug)}`;
@@ -491,7 +493,30 @@
       return;
     }
 
-    // Static standalone data resolution
+    if (location.protocol !== 'file:') {
+      try {
+        const preview = new URLSearchParams(location.search).get('preview') === '1' ? '?preview=1' : '';
+        const response = await fetch(`/api/projects/${encodeURIComponent(slug)}${preview}`, {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          renderMissing(payload.error);
+          return;
+        }
+        const data = await response.json();
+        render(data);
+        return;
+      } catch (err) {
+        if (!window.PORTFOLIO_DATA) {
+          renderMissing('The case study could not be loaded. Please try again.');
+          return;
+        }
+      }
+    }
+
+    // Static standalone / offline fallback resolution
     if (window.PORTFOLIO_DATA && Array.isArray(window.PORTFOLIO_DATA.projects)) {
       const project = window.PORTFOLIO_DATA.projects.find((p) => p.slug === slug);
       if (project) {
@@ -508,30 +533,18 @@
         return;
       }
     }
-
-    try {
-      const preview = new URLSearchParams(location.search).get('preview') === '1' ? '?preview=1' : '';
-      const response = await fetch(`/api/projects/${encodeURIComponent(slug)}${preview}`, { headers: { Accept: 'application/json' } });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        renderMissing(payload.error);
-        return;
-      }
-      const data = await response.json();
-      render(data);
-    } catch (err) {
-      renderMissing('The case study could not be loaded. Please try again.');
-    }
-    // Seamless back navigation to preserve exact scroll position on the portfolio
-    document.querySelectorAll('.page-back, a[href="/#work"], a[href="index.html#work"]').forEach((link) => {
-      link.addEventListener('click', (e) => {
-        if (window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
-          e.preventDefault();
-          window.history.back();
-        }
-      });
-    });
+    renderMissing('The case study could not be loaded. Please try again.');
   }
+
+  // Seamless back navigation to preserve exact scroll position on the portfolio
+  document.querySelectorAll('.page-back, a[href="/#work"], a[href="index.html#work"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
+        e.preventDefault();
+        window.history.back();
+      }
+    });
+  });
 
   init();
 })();
