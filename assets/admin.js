@@ -49,6 +49,7 @@
     projectCategory: 'all',
     projectSort: 'site-order',
     projectPage: 1,
+    projectPageSize: 10,
     projectLayout: 'list',
     projectDirty: false,
     enquiryFilter: 'all',
@@ -310,7 +311,10 @@
 
   let toastTimer = null;
   function toast(message, isError) {
-    toastEl.textContent = message;
+    toastEl.replaceChildren(
+      h('span', { class: 'toast-icon', 'aria-hidden': 'true', text: isError ? '!' : '✓' }),
+      h('span', { text: message })
+    );
     toastEl.dataset.state = isError ? 'error' : 'ok';
     toastEl.hidden = false;
     clearTimeout(toastTimer);
@@ -921,7 +925,7 @@
   }
 
   function renderTab() {
-    document.querySelectorAll('.prj-menu-pop.is-floating').forEach((node) => node.remove());
+    document.querySelectorAll('.prj-menu-pop.is-floating, .media-modal-backdrop').forEach((node) => node.remove());
     const tab = TABS.find((item) => item.id === state.tab) || TABS[0];
     try { localStorage.setItem('km-admin-tab', tab.id); } catch {}
     dashView.dataset.activeTab = tab.id;
@@ -1703,6 +1707,14 @@
     const resultsHost = h('div');
     const countLabel = h('span', { role: 'status', 'aria-live': 'polite' });
     const paginationNums = h('div', { class: 'prj-pages-num' });
+    const pageSizeSelect = select('projectPageSize', String(state.projectPageSize || 10), [
+      { value: '6', label: '6 / page' },
+      { value: '10', label: '10 / page' },
+      { value: '20', label: '20 / page' },
+      { value: '50', label: '50 / page' }
+    ]);
+    pageSizeSelect.classList.add('prj-page-size-select');
+    pageSizeSelect.setAttribute('aria-label', 'Projects per page');
 
     const listBtn = h('button', {
       class: `prj-view-btn${state.projectLayout === 'list' ? ' is-active' : ''}`,
@@ -1745,7 +1757,7 @@
         return Number(a.order || 0) - Number(b.order || 0) || String(a.title || '').localeCompare(String(b.title || ''));
       });
 
-      const pageSize = 12;
+      const pageSize = Math.max(1, Number(state.projectPageSize) || 10);
       const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
       state.projectPage = Math.min(state.projectPage, pageCount);
       const start = (state.projectPage - 1) * pageSize;
@@ -1777,19 +1789,39 @@
       }
 
       countLabel.textContent = filtered.length
-        ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length} projects`
+        ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length} projects · Page ${state.projectPage} of ${pageCount}`
         : 'Showing 0 projects';
 
-      paginationNums.replaceChildren();
-      if (pageCount > 1) {
-        paginationNums.append(
-          h('button', { class: 'prj-page-num-btn', type: 'button', text: '‹', disabled: state.projectPage <= 1, onclick: () => { state.projectPage -= 1; updateResults(); } }),
-          ...Array.from({ length: pageCount }, (_, i) => i + 1).map((num) =>
-            h('button', { class: `prj-page-num-btn${state.projectPage === num ? ' is-active' : ''}`, type: 'button', text: String(num), onclick: () => { state.projectPage = num; updateResults(); } })
-          ),
-          h('button', { class: 'prj-page-num-btn', type: 'button', text: '›', disabled: state.projectPage >= pageCount, onclick: () => { state.projectPage += 1; updateResults(); } })
-        );
-      }
+      const goPage = (targetPage) => {
+        state.projectPage = Math.max(1, Math.min(pageCount, targetPage));
+        updateResults();
+        resultsHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+
+      paginationNums.replaceChildren(
+        h('button', {
+          class: 'prj-page-num-btn',
+          type: 'button',
+          text: '← Prev',
+          disabled: state.projectPage <= 1,
+          onclick: () => goPage(state.projectPage - 1)
+        }),
+        ...Array.from({ length: pageCount }, (_, i) => i + 1).map((num) =>
+          h('button', {
+            class: `prj-page-num-btn${state.projectPage === num ? ' is-active' : ''}`,
+            type: 'button',
+            text: String(num),
+            onclick: () => goPage(num)
+          })
+        ),
+        h('button', {
+          class: 'prj-page-num-btn',
+          type: 'button',
+          text: 'Next →',
+          disabled: state.projectPage >= pageCount,
+          onclick: () => goPage(state.projectPage + 1)
+        })
+      );
     };
 
     const resetProjectPage = () => { state.projectPage = 1; updateResults(); };
@@ -1797,6 +1829,7 @@
     status.addEventListener('change', () => { state.projectStatus = status.value; resetProjectPage(); });
     category.addEventListener('change', () => { state.projectCategory = category.value; resetProjectPage(); });
     sort.addEventListener('change', () => { state.projectSort = sort.value; resetProjectPage(); });
+    pageSizeSelect.addEventListener('change', () => { state.projectPageSize = Number(pageSizeSelect.value) || 10; resetProjectPage(); });
 
     dashContent.append(
       h('div', { class: 'prj-page' },
@@ -1820,7 +1853,10 @@
         ),
         h('section', { class: 'prj-table-card' },
           resultsHost,
-          h('div', { class: 'prj-table-foot' }, countLabel, paginationNums)
+          h('div', { class: 'prj-table-foot' },
+            countLabel,
+            h('div', { class: 'prj-foot-right' }, pageSizeSelect, paginationNums)
+          )
         )
       )
     );
@@ -2142,7 +2178,7 @@
           cover.dispatchEvent(new Event('input', { bubbles: true }));
           if (picker) picker.value = res.media.url;
           state.projectDirty = true;
-          toast(isVid ? 'Cover video uploaded and saved to Media Library.' : 'Cover uploaded and saved to Media Library.');
+          toast(isVid ? 'Successfully uploaded cover video to Media Library.' : 'Successfully uploaded cover image to Media Library.');
         }
       } catch (err) {
         toast(err.message || 'Cover upload failed.', true);
@@ -2236,7 +2272,7 @@
         }
         if (addedCount) {
           state.projectDirty = true;
-          toast(`${addedCount} file${addedCount === 1 ? '' : 's'} uploaded to gallery and Media Library.`);
+          toast(`Successfully uploaded ${addedCount} file${addedCount === 1 ? '' : 's'} to gallery.`);
         }
       } catch (err) {
         toast(err.message || 'Gallery upload failed.', true);
@@ -2659,10 +2695,10 @@
       try {
         if (isNew) {
           await api('/api/admin/projects', { method: 'POST', body: JSON.stringify(payload) });
-          toast('Project created.');
+          toast('Project added successfully.');
         } else {
           await api(`/api/admin/projects/${project.id}`, { method: 'PUT', body: JSON.stringify(payload) });
-          toast('Project saved.');
+          toast('Project updated successfully.');
         }
         state.projectDirty = false;
         state.projectId = null;
@@ -2704,7 +2740,7 @@
     if (!confirmAction(`Permanently delete “${project.title}”? This cannot be undone.`)) return;
     try {
       await api(`/api/admin/projects/${project.id}?permanent=1`, { method: 'DELETE' });
-      toast('Project deleted permanently.');
+      toast('Project deleted successfully.');
       state.projectId = null;
       await loadData();
     } catch (err) {
@@ -2856,10 +2892,10 @@
       try {
         if (isNew) {
           await api('/api/admin/services', { method: 'POST', body: JSON.stringify(payload) });
-          toast('Service created.');
+          toast('Service added successfully.');
         } else {
           await api(`/api/admin/services/${service.id}`, { method: 'PUT', body: JSON.stringify(payload) });
-          toast('Service saved.');
+          toast('Service updated successfully.');
         }
         state.serviceId = null;
         await loadData();
@@ -2900,7 +2936,7 @@
     if (!confirmAction(`Permanently delete “${service.name}”? This cannot be undone.`)) return;
     try {
       await api(`/api/admin/services/${service.id}?permanent=1`, { method: 'DELETE' });
-      toast('Service deleted permanently.');
+      toast('Service deleted successfully.');
       state.serviceId = null;
       await loadData();
     } catch (err) {
@@ -3041,10 +3077,10 @@
       try {
         if (isNew) {
           await api('/api/admin/tools', { method: 'POST', body: JSON.stringify(payload) });
-          toast('Tool added to creative toolkit.');
+          toast('Tool added successfully.');
         } else {
           await api(`/api/admin/tools/${tool.id}`, { method: 'PUT', body: JSON.stringify(payload) });
-          toast('Tool updated.');
+          toast('Tool updated successfully.');
         }
         state.toolId = null;
         await loadData();
@@ -3063,7 +3099,7 @@
     if (!confirmAction(`Delete “${tool.name}” from the creative toolkit?`)) return;
     try {
       await api(`/api/admin/tools/${tool.id}`, { method: 'DELETE' });
-      toast('Tool removed from creative toolkit.');
+      toast('Tool removed successfully.');
       if (state.toolId === tool.id) state.toolId = null;
       await loadData();
       renderTab();
@@ -3177,7 +3213,7 @@
             })
           });
           state.enquiryCreateOpen = false;
-          toast('Enquiry added to dashboard.');
+          toast('Enquiry added successfully.');
           await loadData();
         } catch (err) {
           cStatus.textContent = err.message || 'Could not create enquiry.';
@@ -3194,6 +3230,19 @@
             h('p', { text: 'All project enquiries submitted on your website arrive here live with instant notifications.' })
           ),
           h('div', { class: 'a-actions' },
+            h('button', {
+              class: 'a-btn a-btn-sm',
+              type: 'button',
+              text: 'Refresh',
+              onclick: async () => {
+                try {
+                  await loadData();
+                  toast('Inbox refreshed successfully.');
+                } catch (err) {
+                  toast(err.message || 'Could not refresh enquiries.', true);
+                }
+              }
+            }),
             unreadCount ? h('button', {
               class: 'a-btn',
               type: 'button',
@@ -3201,7 +3250,7 @@
               onclick: async () => {
                 try {
                   await api('/api/admin/enquiries/mark-all-read', { method: 'POST' });
-                  toast('All enquiries marked as read.');
+                  toast('Enquiries updated successfully.');
                   await loadData();
                 } catch (err) {
                   toast(err.message || 'Failed to update enquiries.', true);
@@ -3277,7 +3326,7 @@
     if (!confirmAction(`Delete enquiry from ${enq.name}?`)) return;
     try {
       await api(`/api/admin/enquiries/${enq.id}`, { method: 'DELETE' });
-      toast('Enquiry deleted.');
+      toast('Enquiry deleted successfully.');
       await loadData();
       renderTab();
     } catch (err) {
@@ -3319,7 +3368,7 @@
       event.preventDefault(); message.textContent = ''; submit.disabled = true;
       try {
         await api('/api/admin/reviews', { method: 'POST', body: JSON.stringify({ projectSlug: project.value, displayName: displayName.value, rating: Number(rating.value), text: text.value, consent: consent.checked, publishImmediately: publishImmediately.checked }) });
-        toast(publishImmediately.checked ? 'Review published.' : 'Review added to moderation.');
+        toast(publishImmediately.checked ? 'Review added & published successfully.' : 'Review added successfully.');
         state.reviewFilter = publishImmediately.checked ? 'approved' : 'pending';
         await loadData(); renderTab();
       } catch (err) { message.textContent = err.message; }
@@ -3384,7 +3433,7 @@
             body: JSON.stringify({ displayName: name.value, rating: Number(rating.value), text: text.value })
           });
           state.reviewEditId = null;
-          toast('Review updated.');
+          toast('Review updated successfully.');
           await loadData();
           renderTab();
         } catch (err) {
@@ -3431,7 +3480,7 @@
     if (!confirmAction(`Delete the review by ${review.displayName}? This cannot be undone.`)) return;
     try {
       await api(`/api/admin/reviews/${review.id}`, { method: 'DELETE' });
-      toast('Review deleted.');
+      toast('Review deleted successfully.');
       await loadData();
       renderTab();
     } catch (err) {
@@ -3494,7 +3543,7 @@
     if (!confirmAction(`Permanently delete the image comment by ${comment.displayName}?`)) return;
     try {
       await api(`/api/admin/comments/${comment.id}`, { method: 'DELETE' });
-      toast('Image comment deleted.');
+      toast('Image comment deleted successfully.');
       await loadData(); renderTab();
     } catch (err) { toast(err.message, true); }
   }
@@ -3564,7 +3613,7 @@
           uploadedCount += 1;
           uploadProgress.value = uploadedCount;
         }
-        toast(`${uploadedCount} media file${uploadedCount === 1 ? '' : 's'} uploaded.`);
+        toast(`Successfully uploaded ${uploadedCount} media file${uploadedCount === 1 ? '' : 's'}.`);
         fileInput.value = '';
         uploadBtn.textContent = 'Upload media';
         message.textContent = 'Upload complete.';
@@ -3625,63 +3674,23 @@
     dashContent.append(h('section', { class: 'a-card' }, h('div', { class: 'a-card-head' }, countLabel), h('div', { class: 'row media-library-filters' }, field('Search', search), field('Type', kindFilter), field('Album', collectionFilter)), grid));
   }
 
-  function mediaCard(item) {
+  function openMediaEditModal(item) {
+    document.querySelectorAll('.media-modal-backdrop').forEach((node) => node.remove());
     const alt = input('alt', item.alt || '', { placeholder: 'Alt text' });
     const collection = input('collection', item.collection || '', { placeholder: 'Collection / album' });
     const playback = item.playback || { autoplay: false, loop: false, muted: true, controls: true, playbackRate: 1 };
-    const playbackSelect = (name, value, options) => select(name, value, options.map(option => ({ value: option, label: option })));
+    const playbackSelect = (name, value, options) => select(name, value, options.map((option) => ({ value: option, label: option })));
     const replaceInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime', hidden: true });
-    const actions = h('div', { class: 'media-item-actions' },
-      h('button', {
-        class: 'a-btn a-btn-sm',
-        type: 'button',
-        text: 'Copy URL',
-        onclick: async () => {
-          try {
-            await navigator.clipboard.writeText(new URL(item.url, location.origin).href);
-            toast('Media URL copied. Paste it into a project gallery to use this media.');
-          } catch (err) {
-            toast('Could not copy this URL. Open the media in a new tab and copy it there.', true);
-          }
-        }
-      }),
-      h('button', {
-        class: 'a-btn a-btn-sm',
-        type: 'button',
-        text: 'Save details',
-        onclick: async () => {
-          try {
-            await api(`/api/admin/media/${item.id}`, { method: 'PUT', body: JSON.stringify({ alt: alt.value, collection: collection.value }) });
-            toast('Media details saved.');
-            await loadData();
-            renderTab();
-          } catch (err) {
-            toast(err.message, true);
-          }
-        }
-      }),
-      h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Replace', onclick: () => replaceInput.click() }),
-      replaceInput,
-      h('button', {
-        class: 'a-btn a-btn-sm danger',
-        type: 'button',
-        text: 'Delete',
-        onclick: async () => {
-          if (!confirmAction(`Delete “${item.filename}”? It will be removed from the library and from any project that uses it.`)) return;
-          try {
-            const res = await api(`/api/admin/media/${item.id}`, { method: 'DELETE' });
-            const removedCount = res && res.removedFrom ? res.removedFrom.length : 0;
-            toast(removedCount > 0
-              ? `“${item.filename}” deleted and automatically removed from ${removedCount} project reference(s).`
-              : `“${item.filename}” deleted from media library.`);
-            await loadData();
-            renderTab();
-          } catch (err) {
-            toast(err.message || 'Could not delete media.', true);
-          }
-        }
-      })
-    );
+    const isVideo = item.kind === 'video' || String(item.mime || '').startsWith('video/');
+
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKeyDown);
+      backdrop.remove();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', onKeyDown);
 
     replaceInput.addEventListener('change', async () => {
       const file = replaceInput.files && replaceInput.files[0];
@@ -3698,7 +3707,8 @@
           method: 'PUT',
           body: JSON.stringify({ replacementMediaId: uploaded.media.id, alt: alt.value })
         });
-        toast('Media replaced.');
+        toast('Successfully updated — media replaced.');
+        closeModal();
         await loadData();
         renderTab();
       } catch (err) {
@@ -3706,53 +3716,166 @@
       }
     });
 
-    const isVideo = item.kind === 'video' || String(item.mime || '').startsWith('video/');
     const playbackControls = isVideo
-      ? h('div', { class: 'media-playback' },
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.autoplay, dataset: { playback: 'autoplay' } }), ' Autoplay'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.loop, dataset: { playback: 'loop' } }), ' Loop'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.muted, dataset: { playback: 'muted' } }), ' Muted'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.controls !== false, dataset: { playback: 'controls' } }), ' Controls'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.playsInline !== false, dataset: { playback: 'playsInline' } }), ' Play inline'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.desktop !== false, dataset: { playback: 'desktop' } }), ' Show on desktop'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.mobile !== false, dataset: { playback: 'mobile' } }), ' Show on mobile'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.pauseOffscreen !== false, dataset: { playback: 'pauseOffscreen' } }), ' Pause offscreen'),
-          h('label', {}, h('input', { type: 'checkbox', checked: playback.clickToPlay === true, dataset: { playback: 'clickToPlay' } }), ' Click to play'),
-          field('Playback speed', select('playbackRate', playback.playbackRate || 1, [0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => ({ value: rate, label: `${rate}×` })))),
-          field('Poster image URL', input('playbackPoster', playback.poster || '', { placeholder: 'Choose a still image from Media' })),
-          field('Object fit', playbackSelect('objectFit', playback.objectFit || 'cover', ['cover', 'contain'])),
-          field('Object position', playbackSelect('objectPosition', playback.objectPosition || 'center', ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right'])),
-          field('Aspect ratio', playbackSelect('aspectRatio', playback.aspectRatio || '16:9', ['auto', '16:9', '4:3', '1:1', '9:16'])),
-          field('Preload', playbackSelect('preload', playback.preload || 'metadata', ['none', 'metadata', 'auto'])),
-          h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Save playback', onclick: async () => {
-            const settings = {};
-            ['autoplay', 'loop', 'muted', 'controls', 'playsInline', 'desktop', 'mobile', 'pauseOffscreen', 'clickToPlay'].forEach(key => { settings[key] = card.querySelector(`[data-playback="${key}"]`).checked; });
-            settings.playbackRate = Number(card.querySelector('[name="playbackRate"]').value);
-            settings.poster = card.querySelector('[name="playbackPoster"]').value;
-            settings.objectFit = card.querySelector('[name="objectFit"]').value;
-            settings.objectPosition = card.querySelector('[name="objectPosition"]').value;
-            settings.aspectRatio = card.querySelector('[name="aspectRatio"]').value;
-            settings.preload = card.querySelector('[name="preload"]').value;
-            try {
-              await api(`/api/admin/media/${item.id}`, { method: 'PUT', body: JSON.stringify({ playback: settings }) });
-              toast('Playback settings saved.');
-              await loadData();
-              renderTab();
-            } catch (err) { toast(err.message, true); }
-          } })
+      ? h('div', { class: 'a-card', style: 'padding:14px; display:grid; gap:10px;' },
+          h('strong', { style: 'font-size:12.5px; color:var(--white);', text: 'Video playback controls' }),
+          h('div', { class: 'media-playback' },
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.autoplay, dataset: { playback: 'autoplay' } }), ' Autoplay'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.loop, dataset: { playback: 'loop' } }), ' Loop'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.muted, dataset: { playback: 'muted' } }), ' Muted'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.controls !== false, dataset: { playback: 'controls' } }), ' Controls'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.playsInline !== false, dataset: { playback: 'playsInline' } }), ' Play inline'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.desktop !== false, dataset: { playback: 'desktop' } }), ' Show on desktop'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.mobile !== false, dataset: { playback: 'mobile' } }), ' Show on mobile'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.pauseOffscreen !== false, dataset: { playback: 'pauseOffscreen' } }), ' Pause offscreen'),
+            h('label', {}, h('input', { type: 'checkbox', checked: playback.clickToPlay === true, dataset: { playback: 'clickToPlay' } }), ' Click to play'),
+            field('Playback speed', select('playbackRate', playback.playbackRate || 1, [0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => ({ value: rate, label: `${rate}×` })))),
+            field('Poster image URL', input('playbackPoster', playback.poster || '', { placeholder: 'Choose a still image from Media' })),
+            field('Object fit', playbackSelect('objectFit', playback.objectFit || 'cover', ['cover', 'contain'])),
+            field('Object position', playbackSelect('objectPosition', playback.objectPosition || 'center', ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right'])),
+            field('Aspect ratio', playbackSelect('aspectRatio', playback.aspectRatio || '16:9', ['auto', '16:9', '4:3', '1:1', '9:16'])),
+            field('Preload', playbackSelect('preload', playback.preload || 'metadata', ['none', 'metadata', 'auto'])),
+            h('button', {
+              class: 'a-btn a-btn-sm primary',
+              type: 'button',
+              text: 'Save playback',
+              onclick: async () => {
+                const settings = {};
+                ['autoplay', 'loop', 'muted', 'controls', 'playsInline', 'desktop', 'mobile', 'pauseOffscreen', 'clickToPlay'].forEach((key) => { settings[key] = modal.querySelector(`[data-playback="${key}"]`).checked; });
+                settings.playbackRate = Number(modal.querySelector('[name="playbackRate"]').value);
+                settings.poster = modal.querySelector('[name="playbackPoster"]').value;
+                settings.objectFit = modal.querySelector('[name="objectFit"]').value;
+                settings.objectPosition = modal.querySelector('[name="objectPosition"]').value;
+                settings.aspectRatio = modal.querySelector('[name="aspectRatio"]').value;
+                settings.preload = modal.querySelector('[name="preload"]').value;
+                try {
+                  await api(`/api/admin/media/${item.id}`, { method: 'PUT', body: JSON.stringify({ playback: settings }) });
+                  toast('Playback settings updated successfully.');
+                  closeModal();
+                  await loadData();
+                  renderTab();
+                } catch (err) {
+                  toast(err.message, true);
+                }
+              }
+            })
+          )
         )
       : null;
-    const card = h('div', { class: 'media-item' },
-      isVideo
-        ? h('video', { src: adminMediaUrl(item.url), controls: 'controls', preload: 'metadata', playsinline: 'playsinline', 'aria-label': item.filename })
-        : h('img', { src: adminMediaUrl(item.url), alt: item.alt || '' }),
-      h('div', { class: 'media-item-body' },
-        h('div', { class: 'row media-card-fields' }, field('Alt text', alt), field('Collection / album', collection)),
-        h('div', { class: 'media-meta', text: `${item.filename} · ${Math.round(item.size / 1024)} KB${item.collection ? ` · ${item.collection}` : ''}` }),
-        item.references && item.references.length ? h('div', { class: 'media-meta', text: `Used in: ${item.references.map((reference) => `${reference.type} ${reference.slug}`).join(', ')}` }) : h('div', { class: 'media-meta', text: 'Not used in a project or service.' }),
-        playbackControls,
-        actions
+
+    const modal = h('div', { class: 'media-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Edit ${item.filename}` },
+      h('div', { class: 'media-modal-head' },
+        h('div', { style: 'min-width:0;' },
+          h('p', { class: 'overview-eyebrow', style: 'margin:0 0 4px;', text: isVideo ? 'VIDEO ASSET' : 'IMAGE ASSET' }),
+          h('h3', { text: item.filename || 'Media details' })
+        ),
+        h('button', { class: 'media-modal-close', type: 'button', 'aria-label': 'Close media editor', text: '✕', onclick: closeModal })
+      ),
+      h('div', { class: 'media-modal-grid' },
+        h('div', { style: 'display:grid; gap:12px;' },
+          h('div', { class: 'media-modal-preview' },
+            isVideo
+              ? h('video', { src: adminMediaUrl(item.url), controls: 'controls', preload: 'metadata', playsinline: 'playsinline', 'aria-label': item.filename })
+              : h('img', { src: adminMediaUrl(item.url), alt: item.alt || '' })
+          ),
+          h('div', { class: 'media-meta', text: `${item.filename} · ${Math.round((item.size || 0) / 1024)} KB${item.collection ? ` · ${item.collection}` : ''}` }),
+          item.references && item.references.length
+            ? h('div', { class: 'media-modal-refs' }, ...item.references.map((ref) => h('span', { class: 'media-modal-ref-pill', text: `Used in ${ref.type}: ${ref.slug}` })))
+            : h('div', { class: 'media-meta', text: 'Not used in any project or service yet.' })
+        ),
+        h('div', { class: 'media-modal-side' },
+          h('div', { class: 'a-form' },
+            field('Alt text', alt),
+            field('Collection / album', collection),
+            h('div', { class: 'media-item-actions' },
+              h('button', {
+                class: 'a-btn primary',
+                type: 'button',
+                text: 'Save details',
+                onclick: async () => {
+                  try {
+                    await api(`/api/admin/media/${item.id}`, { method: 'PUT', body: JSON.stringify({ alt: alt.value, collection: collection.value }) });
+                    toast('Media details updated successfully.');
+                    closeModal();
+                    await loadData();
+                    renderTab();
+                  } catch (err) {
+                    toast(err.message, true);
+                  }
+                }
+              }),
+              h('button', {
+                class: 'a-btn',
+                type: 'button',
+                text: 'Copy URL',
+                onclick: async () => {
+                  try {
+                    await navigator.clipboard.writeText(new URL(item.url, location.origin).href);
+                    toast('Media URL copied successfully.');
+                  } catch {
+                    toast('Could not copy this URL. Open the media in a new tab.', true);
+                  }
+                }
+              }),
+              h('button', { class: 'a-btn', type: 'button', text: 'Replace file', onclick: () => replaceInput.click() }),
+              replaceInput,
+              h('button', {
+                class: 'a-btn danger',
+                type: 'button',
+                text: 'Delete',
+                onclick: async () => {
+                  if (!confirmAction(`Delete “${item.filename}”? It will be removed from the library and from any project that uses it.`)) return;
+                  try {
+                    const res = await api(`/api/admin/media/${item.id}`, { method: 'DELETE' });
+                    const removedCount = res && res.removedFrom ? res.removedFrom.length : 0;
+                    toast(removedCount > 0
+                      ? `Media deleted successfully (removed from ${removedCount} project reference${removedCount === 1 ? '' : 's'}).`
+                      : 'Media deleted successfully.');
+                    closeModal();
+                    await loadData();
+                    renderTab();
+                  } catch (err) {
+                    toast(err.message || 'Could not delete media.', true);
+                  }
+                }
+              })
+            )
+          ),
+          playbackControls
+        )
       )
+    );
+
+    const backdrop = h('div', { class: 'media-modal-backdrop' }, modal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    document.body.append(backdrop);
+  }
+
+  function mediaCard(item) {
+    const isVideo = item.kind === 'video' || String(item.mime || '').startsWith('video/');
+    const editBtn = h('button', {
+      class: 'media-card-edit-btn',
+      type: 'button',
+      'aria-label': `Edit ${item.filename}`,
+      title: 'Edit media details',
+      html: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit</span>',
+      onclick: (e) => {
+        e.stopPropagation();
+        openMediaEditModal(item);
+      }
+    });
+    const card = h('div', {
+      class: 'media-item',
+      title: item.alt || item.filename || 'Click to edit media',
+      onclick: () => openMediaEditModal(item)
+    },
+      isVideo
+        ? h('video', { src: adminMediaUrl(item.url), muted: 'muted', preload: 'metadata', playsinline: 'playsinline', 'aria-label': item.filename })
+        : h('img', { src: adminMediaUrl(item.url), alt: item.alt || item.filename || '', loading: 'lazy' }),
+      isVideo ? h('span', { class: 'media-card-kind', text: 'VIDEO' }) : null,
+      editBtn
     );
     return card;
   }
@@ -3893,7 +4016,7 @@
             }
           })
         });
-        toast('Website content saved.');
+        toast('Website content updated successfully.');
         await loadData();
         renderTab();
       } catch (err) {
@@ -3961,7 +4084,7 @@
           method: 'PUT',
           body: JSON.stringify({ nav: { primary: primaryLinks, footer: columns } })
         });
-        toast('Navigation saved.');
+        toast('Navigation updated successfully.');
         await loadData();
         renderTab();
       } catch (err) {
@@ -4013,7 +4136,7 @@
             }
           })
         });
-        toast('SEO settings saved.');
+        toast('SEO settings updated successfully.');
         await loadData();
         renderTab();
       } catch (err) {

@@ -728,6 +728,9 @@
           }
           form.style.display = 'none';
           if (formSuccess) formSuccess.style.display = 'block';
+          if (isDirect) {
+            showSiteToast('Successfully sent! Your enquiry has been delivered.');
+          }
         };
 
         if (location.protocol.startsWith('http')) {
@@ -819,7 +822,33 @@
     }
   });
 
-  // 12. DYNAMIC YEAR
+  // 12. BOTTOM-CENTER SITE TOAST & DYNAMIC YEAR
+  let siteToastTimer = null;
+  function showSiteToast(message, isError = false) {
+    let el = document.getElementById('siteToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'siteToast';
+      el.className = 'site-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.dataset.state = isError ? 'error' : 'ok';
+    el.replaceChildren();
+    const icon = document.createElement('span');
+    icon.className = 'site-toast-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = isError ? '!' : '✓';
+    const text = document.createElement('span');
+    text.textContent = message;
+    el.append(icon, text);
+    el.hidden = false;
+    clearTimeout(siteToastTimer);
+    siteToastTimer = setTimeout(() => { el.hidden = true; }, 4500);
+  }
+  window.showSiteToast = showSiteToast;
+
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 

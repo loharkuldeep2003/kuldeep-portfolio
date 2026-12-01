@@ -1351,10 +1351,25 @@ async function submitContactEnquiry(req, body) {
   }
   audit(enquiry.email, 'contact.submitted', 'enquiry', enquiry.id, enquiry.service);
 
-  // Mirror the enquiry into the Supabase contact_enquiries table when that datastore is active.
-  await dbModule.mirrorContactEnquiry(enquiry);
+  return { ok: true, message: 'Thank you! Your message has been sent to Kuldeep.', id: enquiry.id, _enquiry: enquiry };
+}
 
-  return { ok: true, message: 'Thank you! Your message has been sent to Kuldeep.', id: enquiry.id };
+async function runPublicMutationWithRetry(applyFn) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (attempt > 0) await dbModule.reload();
+    const outcome = await applyFn();
+    try {
+      await dbModule.save();
+      return outcome;
+    } catch (err) {
+      if (err && err.status === 409 && attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, 40 + attempt * 60));
+        continue;
+      }
+      throw err;
+    }
+  }
+  return {};
 }
 
 /* ------------------------------- admin API ------------------------------- */
@@ -2597,25 +2612,24 @@ async function handleApi(req, res, url) {
     if (url.pathname === '/api/reviews' && req.method === 'POST') {
       if (!auth.isSameOrigin(req)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
       const body = await readJson(req, 32 * 1024);
-      const result = submitReview(req, body);
-      await dbModule.save();
+      const result = await runPublicMutationWithRetry(() => submitReview(req, body));
       return sendJson(res, 201, result);
     }
 
     if (url.pathname === '/api/comments' && req.method === 'POST') {
       if (!auth.isSameOrigin(req)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
       const body = await readJson(req, 32 * 1024);
-      const result = submitComment(req, body);
-      await dbModule.save();
+      const result = await runPublicMutationWithRetry(() => submitComment(req, body));
       return sendJson(res, 201, result);
     }
 
     if (url.pathname === '/api/contact' && req.method === 'POST') {
       if (!auth.isSameOrigin(req)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
       const body = await readJson(req, 32 * 1024);
-      const result = await submitContactEnquiry(req, body);
-      await dbModule.save();
-      return sendJson(res, 201, result);
+      const result = await runPublicMutationWithRetry(() => submitContactEnquiry(req, body));
+      const { _enquiry: savedEnquiry, ...publicResult } = result;
+      if (savedEnquiry) await dbModule.mirrorContactEnquiry(savedEnquiry).catch(() => false);
+      return sendJson(res, 201, publicResult);
     }
 
     console.warn('[api 404] Unmatched API endpoint:', req.method, url.pathname, 'query:', url.query);
