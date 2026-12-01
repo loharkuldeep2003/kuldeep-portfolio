@@ -38,18 +38,36 @@
     return node;
   }
 
-  function mediaElement(src, alt) {
+  function mediaElement(src, alt, playback = null, kind = '') {
     if (!src) return image(src, alt);
     const clean = src;
-    if (/\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(clean)) {
-      return el('video', {
+    if (kind === 'video' || /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(clean)) {
+      const cfg = playback && typeof playback === 'object' ? playback : {};
+      const shouldLoop = cfg.loop !== undefined ? cfg.loop === true : true;
+      const shouldMute = cfg.muted !== undefined ? cfg.muted !== false : true;
+      const shouldAutoplay = cfg.autoplay !== undefined ? cfg.autoplay === true : true;
+      const video = el('video', {
         src: clean,
-        autoplay: 'autoplay',
-        muted: 'muted',
-        loop: 'loop',
+        muted: shouldMute ? 'muted' : null,
+        loop: shouldLoop ? 'loop' : null,
+        autoplay: shouldAutoplay && shouldMute ? 'autoplay' : null,
+        controls: cfg.controls === true && !shouldAutoplay ? 'controls' : null,
         playsinline: 'playsinline',
-        preload: 'metadata'
+        preload: cfg.preload || 'metadata',
+        poster: cfg.poster || null,
+        'aria-label': alt || ''
       });
+      video.muted = shouldMute;
+      video.loop = shouldLoop;
+      video.playsInline = true;
+      if (shouldAutoplay && shouldMute) {
+        video.autoplay = true;
+        video.addEventListener('canplay', () => { video.play().catch(() => {}); }, { once: true });
+      }
+      if (cfg.playbackRate) {
+        video.addEventListener('loadedmetadata', () => { video.playbackRate = Number(cfg.playbackRate) || 1; }, { once: true });
+      }
+      return video;
     }
     return image(clean, alt);
   }
@@ -237,13 +255,23 @@
   function projectCard(project) {
     const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
     const href = isClean ? `/project/${encodeURIComponent(project.slug)}` : `project.html?slug=${encodeURIComponent(project.slug)}`;
+    const meta = [project.category, project.year].filter(Boolean).join(' · ');
     return el('a', {
       class: 'project',
       href: href,
       'data-project-slug': project.slug,
       'aria-label': 'Open ' + project.title + ' project',
       'data-reveal': ''
-    }, el('div', { class: 'project-shell' }, el('div', { class: 'project-media' }, mediaElement(project.cover, project.coverAlt || project.title))));
+    }, el('div', { class: 'project-shell' }, el('div', { class: 'project-media' },
+      mediaElement(project.cover, project.coverAlt || project.title, project.coverPlayback, project.coverKind),
+      el('div', { class: 'project-cap' },
+        el('span', { class: 'project-cap-main' },
+          meta ? el('span', { class: 'project-cap-cat', text: meta }) : null,
+          el('span', { class: 'project-cap-title', text: project.title })
+        ),
+        el('span', { class: 'project-cap-cta' }, 'View case study', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
+      )
+    )));
   }
 
   function renderProjects(projects) {
@@ -253,12 +281,8 @@
     const grid = section.querySelector('.work-grid');
     const total = projects.length;
     if (grid) {
-      const existingSlugs = Array.from(grid.querySelectorAll('[data-project-slug]')).map((c) => c.dataset.projectSlug);
-      const isIdentical = existingSlugs.length === projects.length && existingSlugs.every((slug, i) => slug === projects[i].slug);
-      if (!isIdentical) {
-        grid.textContent = '';
-        projects.forEach((project, index) => grid.append(projectCard(project, index, total)));
-      }
+      grid.textContent = '';
+      projects.forEach((project, index) => grid.append(projectCard(project, index, total)));
     }
     const note = section.querySelector('.work-note');
     if (note) note.hidden = projects.length === 0;

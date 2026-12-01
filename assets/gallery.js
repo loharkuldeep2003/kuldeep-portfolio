@@ -16,7 +16,14 @@
       if (typeof item === 'string') return { url: item, alt: `${project.title} — image ${idx + 2}` };
       return item;
     });
-    const coverItem = project.cover ? { url: project.cover, alt: project.coverAlt || project.title } : null;
+    const coverItem = project.cover
+      ? {
+          url: project.cover,
+          alt: project.coverAlt || project.title,
+          kind: project.coverKind || (/\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(project.cover) ? 'video' : 'image'),
+          playback: project.coverPlayback || null
+        }
+      : null;
     const rawItems = coverItem ? [coverItem, ...normalizedGallery] : normalizedGallery;
     const items = rawItems.filter((item, index, list) => item && item.url && list.findIndex(other => other.url === item.url) === index);
     const host = make('section', 'art-carousel');
@@ -53,6 +60,7 @@
       stage.style.aspectRatio = ratio || '';
       stage.dataset.mediaUnavailable = 'false';
       const isVideo = item.kind === 'video' || /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(src || '');
+      stage.classList.toggle('has-video', isVideo);
       if (isVideo) {
         const video = make('video');
         video.src = src;
@@ -67,8 +75,8 @@
         if (playback.poster) video.poster = playback.poster;
         video.style.width = '100%';
         video.style.height = 'auto';
-        video.style.maxHeight = '85vh';
-        video.style.objectFit = 'contain';
+        video.style.maxHeight = '82vh';
+        video.style.objectFit = playback.objectFit === 'cover' ? 'cover' : 'contain';
         video.style.display = 'block';
         video.style.objectPosition = playback.objectPosition || 'center';
         video.dataset.deviceVisibility = playback.desktop === false && playback.mobile === false ? 'none'
@@ -81,6 +89,17 @@
         video.addEventListener('loadedmetadata', () => {
           const rate = Number(playback.playbackRate);
           video.playbackRate = [0.5, 0.75, 1, 1.25, 1.5, 2].includes(rate) ? rate : 1;
+        }, { once: true });
+        video.addEventListener('canplay', () => {
+          if (video.autoplay && video.muted && video.paused) video.play().catch(() => {});
+        }, { once: true });
+        video.addEventListener('error', () => {
+          stage.dataset.mediaUnavailable = 'true';
+          const fallback = make('div', 'art-video-fallback');
+          const heading = make('strong', '', 'Video unavailable');
+          const detail = make('span', '', 'This video file could not be loaded from storage.');
+          fallback.append(heading, detail);
+          stage.replaceChildren(fallback);
         }, { once: true });
         if (playback.pauseOffscreen !== false && 'IntersectionObserver' in window) {
           const observer = new IntersectionObserver(([entry]) => {

@@ -341,10 +341,18 @@
     return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
-  function mediaOptions() {
+  function isVideoAsset(url, mediaItem = null) {
+    if (mediaItem && (mediaItem.kind === 'video' || String(mediaItem.mime || '').startsWith('video/'))) return true;
+    return /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(String(url || ''));
+  }
+
+  function mediaOptions(includeVideos = false) {
     return (state.data.media || [])
-      .filter((item) => item.kind !== 'video' && !String(item.mime || '').startsWith('video/'))
-      .map((item) => ({ value: item.url, label: item.alt || item.filename }));
+      .filter((item) => includeVideos || !isVideoAsset(item.url, item))
+      .map((item) => ({
+        value: item.url,
+        label: includeVideos ? `${isVideoAsset(item.url, item) ? 'video' : 'image'} · ${item.alt || item.filename}` : (item.alt || item.filename)
+      }));
   }
 
   function refreshMediaPickerOptions(picker, includeVideos = false) {
@@ -352,20 +360,23 @@
     const prev = picker.value;
     const items = (state.data.media || []).filter((item) => {
       if (includeVideos) return true;
-      return item.kind !== 'video' && !String(item.mime || '').startsWith('video/');
+      return !isVideoAsset(item.url, item);
     });
     picker.replaceChildren(
       h('option', { value: '', text: includeVideos ? 'Choose image or video…' : 'Choose from media library…' }),
       ...items.map((item) => h('option', {
         value: item.url,
-        text: includeVideos ? `${item.kind || 'image'} · ${item.alt || item.filename}` : (item.alt || item.filename)
+        text: includeVideos ? `${isVideoAsset(item.url, item) ? 'video' : 'image'} · ${item.alt || item.filename}` : (item.alt || item.filename)
       }))
     );
     if (prev && items.some((i) => i.url === prev)) picker.value = prev;
   }
 
-  function mediaPicker(targetInput) {
-    const picker = select('mediaPick', '', [{ value: '', label: 'Choose from media library…' }, ...mediaOptions()]);
+  function mediaPicker(targetInput, includeVideos = false) {
+    const picker = select('mediaPick', '', [
+      { value: '', label: includeVideos ? 'Choose image or video…' : 'Choose from media library…' },
+      ...mediaOptions(includeVideos)
+    ]);
     picker.addEventListener('change', () => {
       if (picker.value) {
         targetInput.value = picker.value;
@@ -908,9 +919,17 @@
       list.replaceChildren(...(matches.length ? matches.map((project) => {
         const cover = h('span', { class: 'project-rail-cover' });
         if (project.cover) {
-          const image = h('img', { src: adminMediaUrl(project.cover), alt: '', loading: 'lazy' });
-          image.addEventListener('error', () => { cover.classList.add('is-missing'); image.remove(); }, { once: true });
-          cover.append(image);
+          const coverMedia = (state.data.media || []).find((m) => m.url === project.cover);
+          if (isVideoAsset(project.cover, coverMedia) || project.coverKind === 'video') {
+            const vid = h('video', { src: adminMediaUrl(project.cover), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' });
+            vid.muted = true;
+            vid.addEventListener('error', () => { cover.classList.add('is-missing'); vid.remove(); }, { once: true });
+            cover.append(vid);
+          } else {
+            const image = h('img', { src: adminMediaUrl(project.cover), alt: '', loading: 'lazy' });
+            image.addEventListener('error', () => { cover.classList.add('is-missing'); image.remove(); }, { once: true });
+            cover.append(image);
+          }
         } else cover.classList.add('is-missing');
         return h('button', {
           class: `project-rail-item${selectedProject?.id === project.id ? ' is-active' : ''}`,
@@ -965,12 +984,16 @@
     const revisionEntries = (state.data.revisions || []).filter((revision) => revision.entityId === project.id);
     const analytics = (state.data.analytics?.topProjects || []).find((entry) => entry.slug === project.slug);
     const assets = [
-      project.cover ? { url: project.cover, alt: project.coverAlt || project.title, kind: 'image' } : null,
+      project.cover ? (() => {
+        const foundCover = (state.data.media || []).find((asset) => asset.url === project.cover);
+        return { url: project.cover, alt: project.coverAlt || project.title, kind: project.coverKind || (isVideoAsset(project.cover, foundCover) ? 'video' : 'image'), poster: foundCover?.playback?.poster || project.coverPlayback?.poster || '' };
+      })() : null,
       ...(project.gallery || []).map((item) => {
-        const found = (state.data.media || []).find((asset) => asset.url === item.url);
-        return { url: item.url, alt: item.alt || found?.alt || project.title, kind: found?.kind || 'image', poster: found?.playback?.poster || '' };
+        const rawUrl = typeof item === 'string' ? item : item.url;
+        const found = (state.data.media || []).find((asset) => asset.url === rawUrl);
+        return { url: rawUrl, alt: item.alt || found?.alt || project.title, kind: (found?.kind || (isVideoAsset(rawUrl, found) ? 'video' : item.kind || 'image')), poster: found?.playback?.poster || '' };
       })
-    ].filter(Boolean);
+    ].filter((a) => a && a.url);
     let selectedAsset = 0;
     const mediaStage = h('div', { class: 'project-detail-stage' });
     const mediaRail = h('div', { class: 'project-detail-media-rail' });
@@ -978,11 +1001,16 @@
       const asset = assets[selectedAsset];
       mediaStage.replaceChildren();
       if (asset) {
-        const image = h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster || asset.url : asset.url), alt: asset.alt || '', loading: 'lazy' });
-        image.addEventListener('error', () => { image.remove(); mediaStage.classList.add('is-empty'); }, { once: true });
+        let stageNode;
+        if (asset.kind === 'video') {
+          stageNode = h('video', { src: adminMediaUrl(asset.url), controls: 'controls', muted: 'muted', loop: 'loop', playsinline: 'playsinline', preload: 'metadata', poster: asset.poster || null });
+          stageNode.addEventListener('error', () => { stageNode.remove(); mediaStage.classList.add('is-empty'); }, { once: true });
+        } else {
+          stageNode = h('img', { src: adminMediaUrl(asset.url), alt: asset.alt || '', loading: 'lazy' });
+          stageNode.addEventListener('error', () => { stageNode.remove(); mediaStage.classList.add('is-empty'); }, { once: true });
+        }
         mediaStage.classList.remove('is-empty');
-        mediaStage.append(image, h('span', { class: 'project-detail-featured', text: '★ Featured' }), h('span', { class: 'project-detail-count', text: `${selectedAsset + 1} / ${assets.length}` }));
-        if (asset.kind === 'video') mediaStage.append(h('span', { class: 'project-detail-play', 'aria-hidden': 'true', text: '▶' }));
+        mediaStage.append(stageNode, h('span', { class: 'project-detail-featured', text: selectedAsset === 0 ? '★ Featured cover' : `Item ${selectedAsset + 1}` }), h('span', { class: 'project-detail-count', text: `${selectedAsset + 1} / ${assets.length}` }));
       } else {
         mediaStage.classList.add('is-empty');
         mediaStage.append(h('span', { text: 'No project media yet' }));
@@ -991,7 +1019,12 @@
         class: `project-detail-thumb${selectedAsset === index + 1 ? ' is-active' : ''}`, type: 'button',
         'aria-label': `Show media ${index + 2}`,
         onclick: () => { selectedAsset = index + 1; renderMedia(); }
-      }, h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster || asset.url : asset.url), alt: asset.alt || '', loading: 'lazy' }), asset.kind === 'video' ? h('span', { class: 'project-detail-thumb-play', text: '▶' }) : null)));
+      },
+        asset.kind === 'video' && !asset.poster
+          ? h('video', { src: adminMediaUrl(asset.url), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' })
+          : h('img', { src: adminMediaUrl(asset.kind === 'video' ? asset.poster : asset.url), alt: asset.alt || '', loading: 'lazy' }),
+        asset.kind === 'video' ? h('span', { class: 'project-detail-thumb-play', text: '▶' }) : null
+      )));
     };
     renderMedia();
 
@@ -1076,13 +1109,25 @@
   function projectRow(project) {
     const cover = h('div', { class: 'project-admin-cover' });
     if (project.cover) {
-      const image = h('img', { src: adminMediaUrl(project.cover), alt: project.coverAlt || `${project.title} project cover`, loading: 'lazy' });
-      image.addEventListener('error', () => {
-        cover.classList.add('is-missing');
-        image.remove();
-        cover.append(h('span', { class: 'project-cover-fallback', text: 'Cover unavailable' }));
-      }, { once: true });
-      cover.append(image);
+      const coverMedia = (state.data.media || []).find((m) => m.url === project.cover);
+      if (isVideoAsset(project.cover, coverMedia) || project.coverKind === 'video') {
+        const vid = h('video', { src: adminMediaUrl(project.cover), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' });
+        vid.muted = true;
+        vid.addEventListener('error', () => {
+          cover.classList.add('is-missing');
+          vid.remove();
+          cover.append(h('span', { class: 'project-cover-fallback', text: 'Video unavailable' }));
+        }, { once: true });
+        cover.append(vid);
+      } else {
+        const image = h('img', { src: adminMediaUrl(project.cover), alt: project.coverAlt || `${project.title} project cover`, loading: 'lazy' });
+        image.addEventListener('error', () => {
+          cover.classList.add('is-missing');
+          image.remove();
+          cover.append(h('span', { class: 'project-cover-fallback', text: 'Cover unavailable' }));
+        }, { once: true });
+        cover.append(image);
+      }
     } else {
       cover.classList.add('is-missing');
     }
@@ -1101,6 +1146,12 @@
       h('div', { class: 'a-row-actions project-admin-actions' },
         h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Details', onclick: () => { state.projectId = null; state.projectDetailId = project.id; state.projectDetailSection = 'comments'; renderTab(); } }),
         h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Edit', onclick: () => { state.projectId = project.id; renderTab(); } }),
+        (project.archived || project.status !== 'published')
+          ? h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: 'Publish', onclick: () => quickSetProjectStatus(project, 'published', false) })
+          : null,
+        (project.archived || project.status !== 'draft')
+          ? h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Draft', onclick: () => quickSetProjectStatus(project, 'draft', false) })
+          : null,
         h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Duplicate', onclick: () => duplicateProject(project) }),
         h('a', { class: 'a-btn a-btn-sm', href: `/project/${project.slug}?preview=1`, target: '_blank', rel: 'noopener', text: 'Preview ↗' }),
         project.archived
@@ -1109,6 +1160,20 @@
         h('button', { class: 'a-btn a-btn-sm danger', type: 'button', text: 'Delete', onclick: () => deleteProject(project) })
       )
     );
+  }
+
+  async function quickSetProjectStatus(project, nextStatus, nextArchived = false) {
+    try {
+      const { id, createdAt, updatedAt, ...rest } = project;
+      await api(`/api/admin/projects/${project.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ ...rest, status: nextStatus, archived: nextArchived })
+      });
+      toast(nextStatus === 'published' ? `“${project.title}” published.` : `“${project.title}” moved to Draft.`);
+      await loadData();
+    } catch (err) {
+      toast(err.message || 'Could not update project status.', true);
+    }
   }
 
   async function duplicateProject(project) {
@@ -1153,9 +1218,13 @@
     const seoTitle = input('seoTitle', v('seoTitle', ''));
     const seoDescription = textarea('seoDescription', v('seoDescription', ''), { rows: 2 });
     const message = h('p', { class: 'auth-note', 'aria-live': 'polite', text: '' });
-    const picker = mediaPicker(cover);
+    const picker = mediaPicker(cover, true);
     const galleryPicker = galleryMediaPicker(gallery);
     const galleryPickerSelect = galleryPicker ? galleryPicker.querySelector('select') : null;
+    let customCoverPlayback = v('coverPlayback', null);
+    let archivedOverride = null;
+
+    const findMediaByUrl = (url) => (state.data.media || []).find((m) => m.url === url) || null;
 
     const registerMediaLocally = (mediaItem) => {
       if (!mediaItem || !mediaItem.url) return;
@@ -1163,22 +1232,35 @@
       if (!state.data.media.some((m) => m.id === mediaItem.id || m.url === mediaItem.url)) {
         state.data.media.unshift(mediaItem);
       }
-      refreshMediaPickerOptions(picker, false);
+      refreshMediaPickerOptions(picker, true);
       refreshMediaPickerOptions(galleryPickerSelect, true);
     };
 
+    const renderPreviewThumbMedia = (url) => {
+      if (!url) return h('span', { 'aria-hidden': 'true', text: 'KM' });
+      const found = findMediaByUrl(url);
+      if (isVideoAsset(url, found)) {
+        const vid = h('video', { src: adminMediaUrl(url), muted: 'muted', playsinline: 'playsinline', preload: 'metadata' });
+        vid.muted = true;
+        return vid;
+      }
+      return h('img', { src: adminMediaUrl(url), alt: '' });
+    };
+
     const editorPreview = h('div', { class: 'project-preview-summary' },
-      h('span', { class: 'project-preview-thumb' }, cover.value ? h('img', { src: adminMediaUrl(cover.value), alt: '' }) : h('span', { 'aria-hidden': 'true', text: 'KM' })),
+      h('span', { class: 'project-preview-thumb' }, renderPreviewThumbMedia(cover.value)),
       h('div', {}, h('strong', { text: title.value || 'Untitled project' }), h('p', { class: 'a-row-meta', text: `/${slug.value || 'project-slug'} · ${status.value}` }))
     );
-    const coverStage = h('div', { class: 'project-cover-stage', role: 'button', tabindex: '0', title: 'Click or drop an image to upload cover (also saved to Media Library)' });
-    const coverFileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif', hidden: true });
+    const coverStage = h('div', { class: 'project-cover-stage', role: 'button', tabindex: '0', title: 'Click or drop an image or video to upload cover (also saved to Media Library)' });
+    const coverFileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime', hidden: true });
     const coverUploadStatus = h('p', { class: 'project-upload-status', hidden: true, text: '' });
-    const coverUploadBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '↑ Upload cover image', onclick: () => coverFileInput.click() });
+    const coverUploadBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '↑ Upload cover image / video', onclick: () => coverFileInput.click() });
     const handleCoverFile = async (file) => {
       if (!file) return;
-      if (file.size > 100 * 1024 * 1024) {
-        toast('Cover image must be 100 MB or smaller.', true);
+      const isVid = (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+      const maxSize = isVid ? 50 * 1024 * 1024 : 100 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast(isVid ? 'Cover video must be 50 MB or smaller.' : 'Cover image must be 100 MB or smaller.', true);
         return;
       }
       coverUploadBtn.disabled = true;
@@ -1191,11 +1273,12 @@
         if (res && res.media) {
           registerMediaLocally(res.media);
           cover.value = res.media.url;
+          if (res.media.playback) customCoverPlayback = res.media.playback;
           if (!coverAlt.value.trim()) coverAlt.value = res.media.alt || cleanAlt;
           cover.dispatchEvent(new Event('input', { bubbles: true }));
           if (picker) picker.value = res.media.url;
           state.projectDirty = true;
-          toast('Cover uploaded and saved to Media Library.');
+          toast(isVid ? 'Cover video uploaded and saved to Media Library.' : 'Cover uploaded and saved to Media Library.');
         }
       } catch (err) {
         toast(err.message || 'Cover upload failed.', true);
@@ -1206,7 +1289,10 @@
       }
     };
     coverFileInput.addEventListener('change', () => handleCoverFile(coverFileInput.files && coverFileInput.files[0]));
-    coverStage.addEventListener('click', () => coverFileInput.click());
+    coverStage.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('video')) return;
+      coverFileInput.click();
+    });
     coverStage.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); coverFileInput.click(); }
     });
@@ -1220,10 +1306,38 @@
     });
 
     const refreshCoverStage = () => {
+      if (!cover.value) {
+        coverStage.replaceChildren(
+          h('div', { class: 'project-cover-stage-empty' }, h('span', { 'aria-hidden': 'true', text: '＋' }), h('span', { text: 'Click or drop image or video to upload cover' }), h('small', { text: 'Saved automatically to Media Library' }))
+        );
+        return;
+      }
+      const coverMedia = findMediaByUrl(cover.value);
+      if (isVideoAsset(cover.value, coverMedia)) {
+        const pb = (coverMedia && coverMedia.playback) || customCoverPlayback || { autoplay: true, loop: true, muted: true, controls: true };
+        const vid = h('video', {
+          src: adminMediaUrl(cover.value),
+          controls: 'controls',
+          loop: pb.loop !== false ? 'loop' : null,
+          muted: pb.muted !== false ? 'muted' : null,
+          autoplay: pb.autoplay !== false && pb.muted !== false ? 'autoplay' : null,
+          playsinline: 'playsinline',
+          preload: 'metadata',
+          poster: pb.poster || null,
+          'aria-label': coverAlt.value || `${title.value || 'Project'} cover video preview`
+        });
+        vid.loop = pb.loop !== false;
+        vid.muted = pb.muted !== false;
+        vid.playsInline = true;
+        if (pb.autoplay !== false && vid.muted) {
+          vid.autoplay = true;
+          vid.addEventListener('canplay', () => { vid.play().catch(() => {}); }, { once: true });
+        }
+        coverStage.replaceChildren(vid);
+        return;
+      }
       coverStage.replaceChildren(
-        cover.value
-          ? h('img', { src: adminMediaUrl(cover.value), alt: coverAlt.value || `${title.value || 'Project'} cover preview`, loading: 'lazy' })
-          : h('div', { class: 'project-cover-stage-empty' }, h('span', { 'aria-hidden': 'true', text: '＋' }), h('span', { text: 'Click or drop image to upload cover' }), h('small', { text: 'Saved automatically to Media Library' }))
+        h('img', { src: adminMediaUrl(cover.value), alt: coverAlt.value || `${title.value || 'Project'} cover preview`, loading: 'lazy' })
       );
     };
     refreshCoverStage();
@@ -1302,13 +1416,153 @@
         : [h('p', { class: 'project-cover-stage-empty', text: 'Gallery images will appear here after you upload or add them.' })]));
     };
     refreshGalleryPreview();
-    cover.addEventListener('input', refreshCoverStage);
+    const videoSettingsHost = h('div', { class: 'project-video-list' });
+    const refreshVideoSettingsPanel = () => {
+      const videoEntries = [];
+      const seen = new Set();
+      const addEntry = (url, roleLabel) => {
+        if (!url || seen.has(url)) return;
+        const mediaItem = findMediaByUrl(url);
+        if (!isVideoAsset(url, mediaItem)) return;
+        seen.add(url);
+        videoEntries.push({ url, roleLabel, mediaItem });
+      };
+      if (cover.value.trim()) addEntry(cover.value.trim(), 'Featured Cover Video');
+      lines(gallery.value).forEach((line, idx) => {
+        const url = line.split('|')[0].trim();
+        addEntry(url, `Gallery Video #${idx + 1}`);
+      });
+
+      if (!videoEntries.length) {
+        videoSettingsHost.replaceChildren(
+          h('div', { class: 'project-video-empty', text: 'No videos linked to this project cover or gallery yet. Upload or pick a .mp4 / .webm / .mov video in the Media tab.' })
+        );
+        return;
+      }
+
+      videoSettingsHost.replaceChildren(...videoEntries.map(({ url, roleLabel, mediaItem }) => {
+        const pb = (mediaItem && mediaItem.playback) || (cover.value.trim() === url ? customCoverPlayback : null) || {
+          autoplay: true, loop: true, muted: true, controls: true, playsInline: true, pauseOffscreen: true, clickToPlay: false, playbackRate: 1, objectFit: 'contain', aspectRatio: 'auto', preload: 'metadata'
+        };
+        const thumbVid = h('video', {
+          src: adminMediaUrl(url),
+          muted: 'muted',
+          loop: pb.loop !== false ? 'loop' : null,
+          autoplay: pb.autoplay ? 'autoplay' : null,
+          playsinline: 'playsinline',
+          preload: 'metadata'
+        });
+        thumbVid.muted = true;
+        thumbVid.loop = pb.loop !== false;
+        const flagsLabel = h('span', {
+          class: 'project-video-flags',
+          text: [pb.autoplay ? 'Autoplay' : 'Manual play', pb.loop ? 'Loop' : 'Play once', pb.muted !== false ? 'Muted' : 'Sound on', pb.controls !== false ? 'Controls' : 'Clean frame'].join(' · ')
+        });
+        const card = h('div', { class: 'project-video-card' });
+        const cb = (key, labelText, initial) => h('label', {},
+          h('input', { type: 'checkbox', checked: Boolean(initial), dataset: { vplay: key } }),
+          ` ${labelText}`
+        );
+        const speedSelect = select('vPlaybackRate', pb.playbackRate || 1, [0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => ({ value: r, label: `${r}×` })));
+        const fitSelect = select('vObjectFit', pb.objectFit || 'contain', [
+          { value: 'contain', label: 'Full frame (contain)' },
+          { value: 'cover', label: 'Fill crop (cover)' }
+        ]);
+        const ratioSelect = select('vAspectRatio', pb.aspectRatio || 'auto', [
+          { value: 'auto', label: 'Natural (auto)' },
+          { value: '16:9', label: '16:9 widescreen' },
+          { value: '4:3', label: '4:3' },
+          { value: '1:1', label: '1:1 square' },
+          { value: '9:16', label: '9:16 vertical' }
+        ]);
+        const preloadSelect = select('vPreload', pb.preload || 'metadata', [
+          { value: 'metadata', label: 'Metadata' },
+          { value: 'auto', label: 'Auto' },
+          { value: 'none', label: 'None' }
+        ]);
+        const saveVideoBtn = h('button', {
+          class: 'a-btn a-btn-sm primary',
+          type: 'button',
+          text: 'Save video settings',
+          onclick: async () => {
+            const nextPlayback = {
+              ...(pb || {}),
+              autoplay: card.querySelector('[data-vplay="autoplay"]').checked,
+              loop: card.querySelector('[data-vplay="loop"]').checked,
+              muted: card.querySelector('[data-vplay="muted"]').checked,
+              controls: card.querySelector('[data-vplay="controls"]').checked,
+              playsInline: card.querySelector('[data-vplay="playsInline"]').checked,
+              pauseOffscreen: card.querySelector('[data-vplay="pauseOffscreen"]').checked,
+              clickToPlay: card.querySelector('[data-vplay="clickToPlay"]').checked,
+              playbackRate: Number(speedSelect.value) || 1,
+              objectFit: fitSelect.value,
+              aspectRatio: ratioSelect.value,
+              preload: preloadSelect.value
+            };
+            saveVideoBtn.disabled = true;
+            try {
+              if (mediaItem && mediaItem.id) {
+                const updated = await api(`/api/admin/media/${mediaItem.id}`, {
+                  method: 'PUT',
+                  body: JSON.stringify({ playback: nextPlayback })
+                });
+                mediaItem.playback = (updated && updated.media && updated.media.playback) || nextPlayback;
+              }
+              if (cover.value.trim() === url) {
+                customCoverPlayback = nextPlayback;
+              }
+              flagsLabel.textContent = [nextPlayback.autoplay ? 'Autoplay' : 'Manual play', nextPlayback.loop ? 'Loop' : 'Play once', nextPlayback.muted ? 'Muted' : 'Sound on', nextPlayback.controls ? 'Controls' : 'Clean frame'].join(' · ');
+              thumbVid.loop = nextPlayback.loop;
+              refreshCoverStage();
+              toast('Video playback settings saved.');
+            } catch (err) {
+              toast(err.message || 'Could not save video settings.', true);
+            } finally {
+              saveVideoBtn.disabled = false;
+            }
+          }
+        });
+
+        card.append(
+          h('div', { class: 'project-video-row' },
+            h('span', { class: 'project-video-thumb' }, thumbVid),
+            h('div', {},
+              h('strong', { text: (mediaItem && (mediaItem.filename || mediaItem.alt)) || roleLabel }),
+              h('span', { text: `${roleLabel} · ${(pb.playbackRate || 1)}× speed · ${pb.aspectRatio || 'auto'}` })
+            ),
+            flagsLabel
+          ),
+          h('div', { class: 'project-video-controls-grid' },
+            h('div', { class: 'project-video-toggles' },
+              cb('autoplay', 'Autoplay', pb.autoplay === true),
+              cb('loop', 'Loop continuously', pb.loop === true),
+              cb('muted', 'Muted', pb.muted !== false),
+              cb('controls', 'Show controls', pb.controls !== false),
+              cb('playsInline', 'Play inline', pb.playsInline !== false),
+              cb('pauseOffscreen', 'Pause offscreen', pb.pauseOffscreen !== false),
+              cb('clickToPlay', 'Click to play', pb.clickToPlay === true)
+            ),
+            h('div', { class: 'project-video-selects' },
+              field('Speed', speedSelect),
+              field('Frame fit', fitSelect),
+              field('Aspect ratio', ratioSelect),
+              field('Preload', preloadSelect)
+            ),
+            h('div', { class: 'project-video-card-foot' },
+              h('span', { class: 'a-row-meta', text: mediaItem ? 'Synced across project cover, gallery & Media Library.' : 'External URL — save project to keep cover settings.' }),
+              saveVideoBtn
+            )
+          )
+        );
+        return card;
+      }));
+    };
+    refreshVideoSettingsPanel();
+    cover.addEventListener('input', () => { refreshCoverStage(); refreshVideoSettingsPanel(); });
     coverAlt.addEventListener('input', refreshCoverStage);
     title.addEventListener('input', refreshCoverStage);
-    gallery.addEventListener('input', refreshGalleryPreview);
-    const linkedVideoUrls = new Set((v('gallery', []) || []).map((item) => typeof item === 'string' ? item.split('|')[0].trim() : item.url));
-    const linkedVideos = (state.data.media || []).filter((item) => item.kind === 'video' && linkedVideoUrls.has(item.url));
-    const videoManageButton = h('button', { class: 'a-btn', type: 'button', text: 'Manage playback in Media Library ↗', onclick: () => {
+    gallery.addEventListener('input', () => { refreshGalleryPreview(); refreshVideoSettingsPanel(); });
+    const videoManageButton = h('button', { class: 'a-btn', type: 'button', text: 'Manage in Media Library ↗', onclick: () => {
       if (!confirmProjectExit()) return;
       state.projectDirty = false; state.projectId = null; state.tab = 'media'; renderNav(); renderTab();
     } });
@@ -1355,7 +1609,7 @@
           ),
           h('div', { class: 'project-cover-fields' },
             h('div', { class: 'project-media-label', text: 'Cover details' }),
-            field('Cover image URL', cover, 'Main visual shown on the project card and page.'),
+            field('Cover image / video URL', cover, 'Main visual (image or video) shown on the project card and page.'),
             picker ? field('Choose from media library', picker) : null,
             field('Alt text', coverAlt, 'Describe the cover for screen readers.')
           )
@@ -1372,16 +1626,9 @@
         )
       ),
       h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-video', role: 'tabpanel', 'aria-labelledby': 'project-tab-video', 'data-editor-panel': 'video', hidden: true },
-        h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Video settings' }), h('p', { text: 'Playback preferences are saved with each video asset and stay consistent wherever the video is used.' })),
-        linkedVideos.length ? h('div', { class: 'project-video-list' }, ...linkedVideos.map((item) => {
-          const playback = item.playback || {};
-          return h('div', { class: 'project-video-row' },
-            h('span', { class: 'project-video-thumb' }, playback.poster ? h('img', { src: adminMediaUrl(playback.poster), alt: '', loading: 'lazy' }) : h('span', { 'aria-hidden': 'true', text: '▶' })),
-            h('div', {}, h('strong', { text: item.filename || item.alt || 'Project video' }), h('span', { text: `${item.playback?.preload || 'metadata'} preload · ${item.playback?.playbackRate || 1}× speed` })),
-            h('span', { class: 'project-video-flags', text: [playback.autoplay ? 'Autoplay' : 'Manual play', playback.loop ? 'Loop' : '', playback.muted !== false ? 'Muted' : 'Sound on'].filter(Boolean).join(' · ') })
-          );
-        })) : h('div', { class: 'project-video-empty', text: 'No videos are linked to this project gallery yet.' }),
-        h('div', { class: 'project-video-settings-actions' }, h('p', { class: 'editor-inline-note', text: 'To change autoplay, loop, mute, controls, poster or object-fit, update the video in the Media Library.' }), videoManageButton)
+        h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Video settings' }), h('p', { text: 'Control Loop, Autoplay, Muted, Controls and speed directly for your cover & gallery videos.' })),
+        videoSettingsHost,
+        h('div', { class: 'project-video-settings-actions' }, videoManageButton)
       ),
       h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-seo', role: 'tabpanel', 'aria-labelledby': 'project-tab-seo', 'data-editor-panel': 'seo', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Search appearance' }), h('p', { text: 'Set the title and description shown in search previews.' })), h('div', { class: 'row' }, field('SEO title', seoTitle), field('SEO description', seoDescription))),
       h('section', { class: 'a-card editor-section project-editor-panel', id: 'project-panel-preview', role: 'tabpanel', 'aria-labelledby': 'project-tab-preview', 'data-editor-panel': 'preview', hidden: true }, h('div', { class: 'editor-panel-heading' }, h('h3', { text: 'Project preview' }), h('p', { text: 'Double-check the details before publishing.' })), editorPreview,
@@ -1394,7 +1641,28 @@
       message,
       h('div', { class: 'a-actions editor-sticky-actions' },
         saveHint,
-        h('button', { class: 'a-btn primary', type: 'submit', text: isNew ? 'Create project' : 'Save changes' }),
+        h('button', {
+          class: 'a-btn',
+          type: 'button',
+          text: 'Save as Draft',
+          onclick: () => {
+            status.value = 'draft';
+            status.dispatchEvent(new Event('change', { bubbles: true }));
+            archivedOverride = false;
+            form.requestSubmit();
+          }
+        }),
+        h('button', {
+          class: 'a-btn primary',
+          type: 'button',
+          text: isNew ? 'Publish project' : 'Save & Publish',
+          onclick: () => {
+            status.value = 'published';
+            status.dispatchEvent(new Event('change', { bubbles: true }));
+            archivedOverride = false;
+            form.requestSubmit();
+          }
+        }),
         h('button', {
           class: 'a-btn',
           type: 'button',
@@ -1430,11 +1698,13 @@
         services: services.value.split(',').map((s) => s.trim()).filter(Boolean),
         cover: cover.value,
         coverAlt: coverAlt.value,
+        coverPlayback: customCoverPlayback || undefined,
         gallery: galleryLines(gallery.value),
         seoTitle: seoTitle.value,
         seoDescription: seoDescription.value,
-        archived: project ? project.archived : false
+        archived: archivedOverride !== null ? archivedOverride : (project ? project.archived : false)
       };
+      archivedOverride = null;
       try {
         if (isNew) {
           await api('/api/admin/projects', { method: 'POST', body: JSON.stringify(payload) });
@@ -1456,7 +1726,7 @@
 
     const refreshEditorPreview = () => {
       editorPreview.replaceChildren(
-        h('span', { class: 'project-preview-thumb' }, cover.value ? h('img', { src: adminMediaUrl(cover.value), alt: '' }) : h('span', { 'aria-hidden': 'true', text: 'KM' })),
+        h('span', { class: 'project-preview-thumb' }, renderPreviewThumbMedia(cover.value)),
         h('div', {}, h('strong', { text: title.value || 'Untitled project' }), h('p', { class: 'a-row-meta', text: `/${slug.value || 'project-slug'} · ${status.value}` }))
       );
     };

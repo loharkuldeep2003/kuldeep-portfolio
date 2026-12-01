@@ -8,6 +8,7 @@ const dbModule = require('./db');
 const auth = require('./auth');
 const totp = require('./totp');
 const mediaStorage = require('./storage');
+const ai = require('./ai');
 
 const ROOT = dbModule.ROOT;
 const UPLOAD_DIR = path.join(ROOT, 'uploads');
@@ -118,6 +119,22 @@ function safeUrl(value, { allowMail = true } = {}) {
   return '';
 }
 
+function isVideoMediaUrl(value) {
+  return /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(String(value || ''));
+}
+
+function defaultVideoPlayback() {
+  return {
+    autoplay: true,
+    loop: true,
+    muted: true,
+    controls: true,
+    playsInline: true,
+    objectFit: 'contain',
+    aspectRatio: 'auto'
+  };
+}
+
 function normalizePlayback(value) {
   const input = value && typeof value === 'object' ? value : {};
   const enumValue = (field, values, fallback) => values.includes(input[field]) ? input[field] : fallback;
@@ -130,9 +147,9 @@ function normalizePlayback(value) {
     playsInline: input.playsInline !== false,
     playbackRate: [0.5, 0.75, 1, 1.25, 1.5, 2].includes(rate) ? rate : 1,
     poster: safeUrl(input.poster, { allowMail: false }),
-    objectFit: enumValue('objectFit', ['cover', 'contain'], 'cover'),
+    objectFit: enumValue('objectFit', ['cover', 'contain'], 'contain'),
     objectPosition: enumValue('objectPosition', ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right'], 'center'),
-    aspectRatio: enumValue('aspectRatio', ['auto', '16:9', '4:3', '1:1', '9:16'], '16:9'),
+    aspectRatio: enumValue('aspectRatio', ['auto', '16:9', '4:3', '1:1', '9:16'], 'auto'),
     desktop: input.desktop !== false,
     mobile: input.mobile !== false,
     preload: enumValue('preload', ['none', 'metadata', 'auto'], 'metadata'),
@@ -188,6 +205,19 @@ function ratingSummary(reviews) {
 }
 
 function publicProject(project, services) {
+  const db = dbModule.load();
+  const mediaList = Array.isArray(db && db.media) ? db.media : [];
+  const coverUrl = project.cover || '';
+  const coverMedia = mediaList.find((m) => m.url === coverUrl);
+  const coverIsVideo = (coverMedia && coverMedia.kind === 'video') || isVideoMediaUrl(coverUrl);
+  const gallery = (project.gallery || []).map((item) => {
+    const rawUrl = typeof item === 'string' ? item : (item && item.url) || '';
+    const alt = typeof item === 'string' ? '' : (item && item.alt) || '';
+    const found = mediaList.find((m) => m.url === rawUrl);
+    const kind = (found && found.kind) || (isVideoMediaUrl(rawUrl) ? 'video' : (item && item.kind) || 'image');
+    const playback = kind === 'video' ? ((found && found.playback) || (item && item.playback) || null) : null;
+    return { url: rawUrl, alt, kind, playback };
+  });
   return {
     slug: project.slug,
     title: project.title,
@@ -201,9 +231,11 @@ function publicProject(project, services) {
     deliverables: project.deliverables || [],
     outcome: project.outcome || '',
     tags: project.tags || [],
-    cover: project.cover || '',
+    cover: coverUrl,
     coverAlt: project.coverAlt || project.title,
-    gallery: project.gallery || [],
+    coverKind: coverIsVideo ? 'video' : 'image',
+    coverPlayback: coverIsVideo ? ((coverMedia && coverMedia.playback) || project.coverPlayback || null) : null,
+    gallery,
     facts: project.facts || [],
     services: (project.services || [])
       .map((slug) => services.find((s) => s.slug === slug && s.status === 'published'))
@@ -433,15 +465,24 @@ function normalizeProject(input, existing) {
           if (typeof item === 'string') {
             const url = safeUrl(item, { allowMail: false });
             const media = db.media.find((entry) => entry.url === url);
-            return url ? { url, alt: '', kind: media?.kind || 'image', playback: media?.playback || null } : null;
+            const kind = media?.kind || (isVideoMediaUrl(url) ? 'video' : 'image');
+            return url ? { url, alt: '', kind, playback: media?.playback || null } : null;
           }
           const url = safeUrl(item && item.url, { allowMail: false });
           const media = db.media.find((entry) => entry.url === url);
-          return url ? { url, alt: str(item.alt, 200), kind: media?.kind || 'image', playback: media?.playback || null } : null;
+          const kind = media?.kind || (isVideoMediaUrl(url) ? 'video' : (item && item.kind) || 'image');
+          return url ? { url, alt: str(item.alt, 200), kind, playback: media?.playback || (item && item.playback) || null } : null;
         })
         .filter(Boolean)
         .slice(0, 20)
     : [];
+
+  const coverUrl = safeUrl(input.cover, { allowMail: false });
+  const coverMedia = db.media.find((entry) => entry.url === coverUrl);
+  const coverKind = coverMedia?.kind || (isVideoMediaUrl(coverUrl) ? 'video' : 'image');
+  const coverPlayback = coverKind === 'video'
+    ? (input.coverPlayback ? normalizePlayback(input.coverPlayback) : (coverMedia?.playback || (existing && existing.coverPlayback) || null))
+    : null;
 
   const status = input.status === 'draft' ? 'draft' : 'published';
   const order = Number.isFinite(Number(input.order)) ? Number(input.order) : (existing && existing.order) || 99;
@@ -459,8 +500,10 @@ function normalizeProject(input, existing) {
     deliverables: strArray(input.deliverables, 20, 200),
     outcome: str(input.outcome, 2000),
     tags: strArray(input.tags, 10, 40),
-    cover: safeUrl(input.cover, { allowMail: false }),
+    cover: coverUrl,
     coverAlt: str(input.coverAlt, 200),
+    coverKind,
+    coverPlayback,
     gallery,
     services: Array.isArray(input.services)
       ? input.services.map((s) => slugify(s)).filter(Boolean).slice(0, 8)
@@ -1361,6 +1404,19 @@ async function handleAdminApi(req, res, url) {
     return sendJson(res, 200, adminSnapshot(found));
   }
 
+  if (p === '/api/admin/ai/draft' && req.method === 'POST') {
+    const body = await readJson(req, 32 * 1024);
+    const result = await ai.draftCopy({
+      kind: body.kind,
+      brief: body.brief,
+      tone: body.tone,
+      maxTokens: body.maxTokens
+    });
+    audit(found.admin.email, 'ai.draft', 'content', null, result.model);
+    await dbModule.save();
+    return sendJson(res, 200, { ok: true, ...result });
+  }
+
   if (p === '/api/admin/backup' && req.method === 'GET') {
     const backup = createContentBackup(dbModule.load());
     const body = JSON.stringify(backup, null, 2);
@@ -1770,7 +1826,7 @@ async function handleAdminApi(req, res, url) {
       mime: uploaded.mime,
       kind: uploaded.kind,
       size: uploaded.size,
-      playback: uploaded.kind === 'video' ? normalizePlayback() : null,
+      playback: uploaded.kind === 'video' ? normalizePlayback(defaultVideoPlayback()) : null,
       alt: str(body.alt, 200),
       collection: str(body.collection, 48),
       createdAt: new Date().toISOString(),
@@ -1799,7 +1855,7 @@ async function handleAdminApi(req, res, url) {
       mime: verified.mime,
       kind: verified.kind,
       size: verified.size,
-      playback: verified.kind === 'video' ? normalizePlayback() : null,
+      playback: verified.kind === 'video' ? normalizePlayback(defaultVideoPlayback()) : null,
       alt: str(body.alt, 200),
       collection: str(body.collection, 48),
       createdAt: new Date().toISOString(),
@@ -1825,6 +1881,20 @@ async function handleAdminApi(req, res, url) {
         const playback = body.playback && typeof body.playback === 'object' ? body.playback : {};
         if (playback.playbackRate !== undefined && ![0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(playback.playbackRate))) throw new HttpError(422, 'Choose a supported playback speed.');
         item.playback = normalizePlayback(playback);
+        (db.projects || []).forEach((proj) => {
+          if (proj.cover === item.url) {
+            proj.coverKind = 'video';
+            proj.coverPlayback = item.playback;
+          }
+          (proj.gallery || []).forEach((entry, idx) => {
+            if (entry && typeof entry === 'object' && entry.url === item.url) {
+              entry.kind = 'video';
+              entry.playback = item.playback;
+            } else if (typeof entry === 'string' && entry === item.url) {
+              proj.gallery[idx] = { url: item.url, alt: item.alt || '', kind: 'video', playback: item.playback };
+            }
+          });
+        });
       }
       if (body.replacementMediaId) {
         const replacement = db.media.find((candidate) => candidate.id === str(body.replacementMediaId, 80));

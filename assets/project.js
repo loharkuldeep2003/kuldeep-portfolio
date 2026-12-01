@@ -357,22 +357,60 @@
     );
 
     // Complete visual gallery for projects with multiple artworks
-    const allArtworks = [project.cover, ...(project.gallery || [])]
-      .filter((url, index, self) => url && typeof url === 'string' && self.indexOf(url) === index);
+    const isVidUrl = (url) => /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(String(url || ''));
+    const rawArtList = [
+      project.cover ? { url: project.cover, alt: project.coverAlt || project.title, kind: project.coverKind || (isVidUrl(project.cover) ? 'video' : 'image'), playback: project.coverPlayback || null } : null,
+      ...((project.gallery || []).map((item) => {
+        if (typeof item === 'string') return { url: item, alt: '', kind: isVidUrl(item) ? 'video' : 'image', playback: null };
+        if (!item || !item.url) return null;
+        return { url: item.url, alt: item.alt || '', kind: item.kind || (isVidUrl(item.url) ? 'video' : 'image'), playback: item.playback || null };
+      }))
+    ].filter((item) => item && item.url);
+    const allArtworks = rawArtList.filter((item, index, self) => self.findIndex((other) => other.url === item.url) === index);
 
     let gallerySection = null;
     if (allArtworks.length > 1) {
       const galleryGrid = el('div', { class: 'case-artworks-grid' });
-      allArtworks.forEach((artUrl, idx) => {
+      allArtworks.forEach((art, idx) => {
+        const isVid = art.kind === 'video' || isVidUrl(art.url);
+        let mediaNode;
+        if (isVid) {
+          const pb = art.playback || {};
+          mediaNode = el('video', {
+            src: art.url,
+            controls: pb.controls !== false ? 'controls' : null,
+            loop: pb.loop === true ? 'loop' : null,
+            muted: pb.muted !== false ? 'muted' : null,
+            autoplay: pb.autoplay === true && pb.muted !== false ? 'autoplay' : null,
+            playsinline: 'playsinline',
+            preload: pb.preload || 'metadata',
+            poster: pb.poster || null,
+            'aria-label': art.alt || `${project.title} — video ${idx + 1}`
+          });
+          mediaNode.loop = pb.loop === true;
+          mediaNode.muted = pb.muted !== false;
+          mediaNode.controls = pb.controls !== false;
+          mediaNode.playsInline = pb.playsInline !== false;
+          if (pb.autoplay === true && mediaNode.muted) {
+            mediaNode.autoplay = true;
+            mediaNode.addEventListener('canplay', () => { mediaNode.play().catch(() => {}); }, { once: true });
+          }
+          if (pb.playbackRate) {
+            mediaNode.addEventListener('loadedmetadata', () => { mediaNode.playbackRate = Number(pb.playbackRate) || 1; }, { once: true });
+          }
+          mediaNode.addEventListener('error', () => {
+            mediaNode.replaceWith(el('div', { class: 'art-video-fallback' }, el('strong', { text: 'Video unavailable' }), el('span', { text: 'This video file could not be loaded.' })));
+          }, { once: true });
+        } else {
+          mediaNode = el('img', {
+            src: art.url,
+            alt: art.alt || `${project.title} — artwork ${idx + 1}`,
+            loading: 'lazy',
+            decoding: 'async'
+          });
+        }
         const artCard = el('figure', { class: 'case-art-card' },
-          el('div', { class: 'case-art-media' },
-            el('img', {
-              src: artUrl,
-              alt: `${project.title} — artwork ${idx + 1}`,
-              loading: 'lazy',
-              decoding: 'async'
-            })
-          ),
+          el('div', { class: 'case-art-media' }, mediaNode),
           el('figcaption', { class: 'case-art-caption mono' },
             el('span', { text: `FIG. ${String(idx + 1).padStart(2, '0')}` }),
             el('span', { text: `${project.title}` })
@@ -431,12 +469,33 @@
           'aria-label': `View ${other.title}`
         },
           el('div', { class: 'case-more-media' },
-            el('img', {
-              src: other.cover,
-              alt: other.title,
-              loading: 'lazy',
-              decoding: 'async'
-            })
+            (other.coverKind === 'video' || isVidUrl(other.cover))
+              ? (() => {
+                  const pb = other.coverPlayback || {};
+                  const vid = el('video', {
+                    src: other.cover,
+                    muted: 'muted',
+                    loop: pb.loop !== false ? 'loop' : null,
+                    autoplay: pb.autoplay !== false ? 'autoplay' : null,
+                    playsinline: 'playsinline',
+                    preload: 'metadata',
+                    'aria-label': other.title
+                  });
+                  vid.muted = true;
+                  vid.loop = pb.loop !== false;
+                  vid.playsInline = true;
+                  if (pb.autoplay !== false) {
+                    vid.autoplay = true;
+                    vid.addEventListener('canplay', () => { vid.play().catch(() => {}); }, { once: true });
+                  }
+                  return vid;
+                })()
+              : el('img', {
+                  src: other.cover,
+                  alt: other.title,
+                  loading: 'lazy',
+                  decoding: 'async'
+                })
           ),
           el('div', { class: 'case-more-info' },
             el('span', { class: 'case-more-cat mono', text: other.category || 'Selected work' }),
