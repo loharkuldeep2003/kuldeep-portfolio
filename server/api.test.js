@@ -2,7 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyticsSummary, sanitizeBackup } = require('./api');
+const { analyticsSummary, sanitizeBackup, ipHash } = require('./api');
+const dbModule = require('./db');
 
 test('analytics summary aggregates daily counts and ranks project views', () => {
   const today = new Date().toISOString().slice(0, 10);
@@ -40,4 +41,12 @@ test('backup sanitizer rejects duplicate review and comment IDs', () => {
   };
   assert.throws(() => sanitizeBackup({ ...base, reviews: [{ id: 'dup' }, { id: 'dup' }] }), { status: 422 });
   assert.throws(() => sanitizeBackup({ ...base, comments: [{ id: 'dup' }, { id: 'dup' }] }), { status: 422 });
+});
+
+test('ipHash hashes request client IP cleanly without undefined globals', () => {
+  dbModule.load();
+  const fakeReq = { headers: { 'x-forwarded-for': '203.0.113.10' }, socket: { remoteAddress: '127.0.0.1' } };
+  const digest = ipHash(fakeReq);
+  assert.equal(typeof digest, 'string');
+  assert.equal(digest.length, 32);
 });

@@ -285,9 +285,8 @@ function ipHash(req) {
   const db = dbModule.load();
   if (!db.settings.ipSalt) {
     db.settings.ipSalt = crypto.randomBytes(16).toString('hex');
-    dbModule.save();
   }
-  return crypto.createHash('sha256').update(db.settings.ipSalt + clientIp(req)).digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update(String(db.settings.ipSalt || '') + auth.clientIp(req)).digest('hex').slice(0, 32);
 }
 
 function audit(actor, action, entity, entityId, meta) {
@@ -2645,5 +2644,5 @@ async function handleApi(req, res, url) {
   }
 }
 
-module.exports = { handleApi, HttpError, UPLOAD_DIR, MAX_UPLOAD_JSON, analyticsSummary, sanitizeBackup };
+module.exports = { handleApi, HttpError, UPLOAD_DIR, MAX_UPLOAD_JSON, analyticsSummary, sanitizeBackup, ipHash };
 
