@@ -923,7 +923,8 @@
 .project-preview-link { display: inline-flex; text-decoration: none; }
 .editor-inline-note { margin: 12px 0 0; padding: 10px 12px; border-left: 2px solid var(--lime); background: rgba(201,255,32,.04); color: var(--muted); font-size: 11px; line-height: 1.6; }
 .editor-save-hint { margin-right: auto; color: var(--muted); font-size: 10px; }
-.editor-sticky-actions { bottom: 10px; justify-content: flex-end; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+.editor-sticky-actions { bottom: 10px; justify-content: flex-end; gap: 8px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+.editor-sticky-actions .a-btn { white-space: nowrap; }
 
 .dash-nav button:focus-visible, .a-btn:focus-visible, .dash-side-link:focus-visible, .dash-icon-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 

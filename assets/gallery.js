@@ -73,9 +73,11 @@
         video.playsInline = playback.playsInline !== false;
         video.preload = ['none', 'metadata', 'auto'].includes(playback.preload) ? playback.preload : 'metadata';
         if (playback.poster) video.poster = playback.poster;
-        video.style.width = '100%';
-        video.style.height = 'auto';
-        video.style.maxHeight = '82vh';
+        video.style.width = ratio ? '100%' : 'auto';
+        video.style.maxWidth = '100%';
+        video.style.height = ratio ? '100%' : 'auto';
+        video.style.maxHeight = ratio ? '100%' : '82vh';
+        stage.style.maxHeight = '82vh';
         video.style.objectFit = playback.objectFit === 'cover' ? 'cover' : 'contain';
         video.style.display = 'block';
         video.style.objectPosition = playback.objectPosition || 'center';

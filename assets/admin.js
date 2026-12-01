@@ -1566,7 +1566,7 @@
       if (!confirmProjectExit()) return;
       state.projectDirty = false; state.projectId = null; state.tab = 'media'; renderNav(); renderTab();
     } });
-    const saveHint = h('span', { class: 'editor-save-hint', text: 'Changes are saved only when you choose save.' });
+    const saveHint = h('span', { class: 'editor-save-hint', text: 'Unsaved edits save only when you choose.' });
     const form = h('form', { class: 'a-form editor-form project-editor-form' },
       h('div', { class: 'project-editor-head' },
         h('div', {},
@@ -1655,7 +1655,7 @@
         h('button', {
           class: 'a-btn primary',
           type: 'button',
-          text: isNew ? 'Publish project' : 'Save & Publish',
+          text: isNew ? 'Publish' : 'Save & Publish',
           onclick: () => {
             status.value = 'published';
             status.dispatchEvent(new Event('change', { bubbles: true }));
