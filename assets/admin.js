@@ -53,12 +53,20 @@
     projectDirty: false,
     enquiryFilter: 'all',
     enquirySearch: '',
-    enquiryCreateOpen: false
+    enquiryCreateOpen: false,
+    analyticsRange: '30d',
+    analyticsFrom: '',
+    analyticsTo: '',
+    analyticsReport: null,
+    analyticsLoading: false,
+    analyticsError: '',
+    analyticsShowAllPages: false,
+    analyticsDetailTab: 'buttons'
   };
   let notificationPollStarted = false;
 
   const TABS = [
-    { id: 'overview', label: 'Overview', kicker: 'Dashboard' },
+    { id: 'overview', label: 'Analytics', kicker: 'Website Analytics' },
     { id: 'projects', label: 'Projects', kicker: 'Case studies' },
     { id: 'services', label: 'Services', kicker: 'Offer' },
     { id: 'tools', label: 'Toolkit', kicker: 'Creative stack' },
@@ -940,63 +948,554 @@
     (map[tab.id] || renderOverview)();
   }
 
-  /* ------------------------------- overview ------------------------------- */
+  /* ------------------------------- analytics (overview) ------------------------------- */
 
-  function renderOverview() {
-    const { counts, reviews, activity, analytics } = state.data;
-    dashContent.append(
-      h('section', { class: 'overview-welcome' },
-        h('div', {},
-          h('p', { class: 'overview-eyebrow', text: 'PORTFOLIO CONTROL ROOM' }),
-          h('h2', { text: 'Your work, in focus.' }),
-          h('p', { text: 'Manage projects, keep the site current, and review what needs your attention.' })
-        ),
-        h('div', { class: 'overview-actions' },
-          h('button', { class: 'a-btn primary', type: 'button', text: 'Create a project', onclick: () => { state.tab = 'projects'; state.projectId = 'new'; renderNav(); renderTab(); } }),
-          h('button', { class: 'a-btn', type: 'button', text: 'Open media library', onclick: () => { state.tab = 'media'; renderNav(); renderTab(); } })
-        )
-      ),
-      h('div', { class: 'a-grid cols-4' },
-        metric(analytics.pageViews, 'Page views · 30 days'),
-        metric(analytics.projectViews, 'Project views · 30 days'),
-        metric(analytics.contactIntents, 'Contact intents · 30 days'),
-        metric(analytics.ctaClicks, 'CTA clicks · 30 days')
+  function formatCompactNumber(num) {
+    return Number(num || 0).toLocaleString('en-IN');
+  }
+
+  function formatDurationShort(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}m ${rem}s`;
+  }
+
+  function formatRelativeAgo(iso) {
+    const ms = Date.now() - new Date(iso || Date.now()).getTime();
+    if (!Number.isFinite(ms) || ms < 45000) return 'Just now';
+    const mins = Math.floor(ms / 60000);
+    if (mins < 60) return `${mins} min ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
+
+  function waSvgIcon(kind) {
+    const icons = {
+      visitors: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      layers: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+      cursor: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></svg>',
+      bolt: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      mobile: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      desktop: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+      tablet: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      pulse: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>'
+    };
+    return h('span', { 'aria-hidden': 'true', html: icons[kind] || icons.visitors });
+  }
+
+  function smoothPath(points) {
+    if (!points.length) return '';
+    if (points.length === 1) return `M${points[0].x},${points[0].y} L${points[0].x + 1},${points[0].y}`;
+    let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const p0 = points[i === 0 ? i : i - 1];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function buildSparkSvg(values, color = '#C9FF20', idSuffix = 's1') {
+    const raw = Array.isArray(values) && values.length ? values : [0, 0, 0, 0];
+    const series = raw.length === 1 ? [0, raw[0]] : raw.slice(-14);
+    const w = 84;
+    const hgt = 40;
+    const maxVal = Math.max(1, ...series);
+    const pts = series.map((val, idx) => ({
+      x: (idx / Math.max(1, series.length - 1)) * w,
+      y: hgt - 6 - ((Number(val) || 0) / maxVal) * (hgt - 12)
+    }));
+    const lineD = smoothPath(pts);
+    const areaD = `${lineD} L${w},${hgt} L0,${hgt} Z`;
+    return h('div', {
+      class: 'wa-spark',
+      'aria-hidden': 'true',
+      html: `<svg viewBox="0 0 ${w} ${hgt}" width="100%" height="100%" preserveAspectRatio="none">
+        <defs><linearGradient id="waSpark_${idSuffix}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="0.34"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+        <path d="${areaD}" fill="url(#waSpark_${idSuffix})"/>
+        <path d="${lineD}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+      </svg>`
+    });
+  }
+
+  function buildVisitorTrendChart(trend) {
+    const pointsData = Array.isArray(trend) && trend.length ? trend : [{ label: 'Today', visitors: 0, pageViews: 0, clicks: 0 }];
+    const wrap = h('div', { class: 'wa-chart-wrap' });
+    const tooltip = h('div', { class: 'wa-tooltip', hidden: true });
+    const w = 680;
+    const hgt = 220;
+    const padL = 38;
+    const padR = 14;
+    const padT = 14;
+    const padB = 28;
+    const plotW = w - padL - padR;
+    const plotH = hgt - padT - padB;
+    const rawMax = Math.max(4, ...pointsData.map((d) => Math.max(d.pageViews || 0, d.visitors || 0)));
+    const yMax = Math.ceil(rawMax / 4) * 4;
+
+    const toXY = (val, idx) => ({
+      x: padL + (pointsData.length === 1 ? plotW / 2 : (idx / (pointsData.length - 1)) * plotW),
+      y: padT + plotH - ((Number(val) || 0) / yMax) * plotH
+    });
+
+    const viewPts = pointsData.map((d, idx) => toXY(d.pageViews || 0, idx));
+    const visPts = pointsData.map((d, idx) => toXY(d.visitors || 0, idx));
+
+    const yGrid = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const y = (padT + plotH - t * plotH).toFixed(1);
+      const label = Math.round(t * yMax);
+      return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(207,235,223,0.1)" stroke-width="1"/><text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#A5B1AD" font-size="10.5">${label}</text>`;
+    }).join('');
+
+    const labelStep = Math.max(1, Math.ceil(pointsData.length / 7));
+    const xLabels = pointsData.map((d, idx) => {
+      if (idx % labelStep !== 0 && idx !== pointsData.length - 1) return '';
+      const x = toXY(0, idx).x.toFixed(1);
+      return `<text x="${x}" y="${hgt - 6}" text-anchor="middle" fill="#A5B1AD" font-size="10.5">${String(d.label || '').replace(/</g, '')}</text>`;
+    }).join('');
+
+    const viewLine = smoothPath(viewPts);
+    const viewArea = `${viewLine} L${viewPts[viewPts.length - 1].x.toFixed(1)},${padT + plotH} L${viewPts[0].x.toFixed(1)},${padT + plotH} Z`;
+    const visLine = smoothPath(visPts);
+    const visArea = `${visLine} L${visPts[visPts.length - 1].x.toFixed(1)},${padT + plotH} L${visPts[0].x.toFixed(1)},${padT + plotH} Z`;
+
+    const sliceW = plotW / Math.max(1, pointsData.length);
+    const hoverCols = pointsData.map((_, idx) => {
+      const cx = toXY(0, idx).x;
+      return `<rect x="${(cx - sliceW / 2).toFixed(1)}" y="${padT}" width="${Math.max(8, sliceW).toFixed(1)}" height="${plotH}" fill="transparent" data-idx="${idx}" style="cursor:crosshair"/>`;
+    }).join('');
+
+    const lastVis = visPts[visPts.length - 1];
+    const lastView = viewPts[viewPts.length - 1];
+    const chartBox = h('div', {
+      html: `<svg class="wa-chart-svg" viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="waAreaViews" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#33E891" stop-opacity="0.28"/><stop offset="100%" stop-color="#33E891" stop-opacity="0.01"/></linearGradient>
+          <linearGradient id="waAreaVisitors" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C9FF20" stop-opacity="0.26"/><stop offset="100%" stop-color="#C9FF20" stop-opacity="0.01"/></linearGradient>
+        </defs>
+        ${yGrid}
+        ${xLabels}
+        <path d="${viewArea}" fill="url(#waAreaViews)"/>
+        <path d="${viewLine}" fill="none" stroke="#33E891" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="${visArea}" fill="url(#waAreaVisitors)"/>
+        <path d="${visLine}" fill="none" stroke="#C9FF20" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="${lastView.x.toFixed(1)}" cy="${lastView.y.toFixed(1)}" r="4" fill="#33E891"/>
+        <circle cx="${lastVis.x.toFixed(1)}" cy="${lastVis.y.toFixed(1)}" r="4" fill="#C9FF20"/>
+        ${hoverCols}
+      </svg>`
+    });
+
+    chartBox.querySelectorAll('rect[data-idx]').forEach((rect) => {
+      rect.addEventListener('mouseenter', () => {
+        const d = pointsData[Number(rect.dataset.idx)];
+        if (!d) return;
+        tooltip.hidden = false;
+        tooltip.replaceChildren(
+          h('strong', { text: d.dateKey || d.label }),
+          h('span', { style: 'color:#C9FF20', text: `Visitors: ${formatCompactNumber(d.visitors)}` }),
+          h('span', { style: 'color:#33E891', text: `Page Views: ${formatCompactNumber(d.pageViews)}` }),
+          h('span', { style: 'color:#A5B1AD', text: `Clicks: ${formatCompactNumber(d.clicks || 0)}` })
+        );
+      });
+    });
+    chartBox.addEventListener('mouseleave', () => { tooltip.hidden = true; });
+    wrap.append(tooltip, chartBox);
+    return wrap;
+  }
+
+  function buildSourcesDonut(sources) {
+    const items = (sources && sources.items) || [];
+    const total = (sources && sources.total) || 0;
+    const colors = ['#C9FF20', '#33E891', '#22B89A', '#72F1ED', '#6B7A77', '#3E4B48', '#2A3432'];
+    const radius = 64;
+    const circ = 2 * Math.PI * radius;
+    let offset = 0;
+
+    const segments = total > 0
+      ? items.map((item, idx) => {
+          const len = (item.count / total) * circ;
+          const seg = `<circle cx="82" cy="82" r="${radius}" fill="none" stroke="${colors[idx % colors.length]}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"/>`;
+          offset += len;
+          return seg;
+        }).join('')
+      : `<circle cx="82" cy="82" r="${radius}" fill="none" stroke="rgba(207,235,223,0.14)" stroke-width="18"/>`;
+
+    const donut = h('div', { class: 'wa-donut-wrap' },
+      h('div', { html: `<svg viewBox="0 0 164 164" width="164" height="164" style="transform:rotate(-90deg)">${segments}</svg>` }),
+      h('div', { class: 'wa-donut-center' },
+        h('strong', { text: formatCompactNumber(total) }),
+        h('span', { text: 'Total Sessions' })
       )
     );
 
-    dashContent.append(h('section', { class: 'a-card' },
-      h('div', { class: 'a-card-head' }, h('div', {}, h('h2', { text: 'Visitor activity' }), h('p', { text: state.data.analyticsEnabled ? 'Aggregated counts for the last 30 days. These are page views, not unique visitors; no form fields or personal details are recorded.' : 'Analytics are paused. Set ANALYTICS_ENABLED=true in the hosting environment to begin collecting aggregated counts.' }))),
-      analytics.topProjects.length ? h('div', { class: 'a-list' }, ...analytics.topProjects.map((project) => h('div', { class: 'a-row' }, h('div', { class: 'a-row-main' }, h('div', { class: 'a-row-title', text: project.title }), h('div', { class: 'a-row-meta', text: `/${project.slug}` })), chip(`${project.views} views`, 'approved')))) : h('p', { class: 'a-empty', text: 'No project view data recorded in the last 30 days.' })
-    ));
+    const legend = h('div', { class: 'wa-source-legend' },
+      ...items.map((item, idx) => h('div', { class: 'wa-source-row' },
+        h('i', { style: `background:${colors[idx % colors.length]}` }),
+        h('span', { text: item.name }),
+        h('strong', { text: `${item.pct.toFixed(1)}%` })
+      ))
+    );
 
-    dashContent.append(h('div', { class: 'a-grid cols-4' },
-      metric(counts.unreadEnquiries || 0, 'Unread enquiries'),
-      metric(counts.publishedProjects, 'Published projects'),
-      metric(counts.publishedServices, 'Published services'),
-      metric(counts.pendingReviews, 'Pending reviews'),
-      metric(counts.pendingComments || 0, 'Pending image comments'),
-      metric(counts.media, 'Media items')
-    ));
+    return h('div', { class: 'wa-sources-body' }, donut, legend);
+  }
 
-    const recentEnquiries = (state.data.enquiries || []).slice(0, 4);
-    dashContent.append(
-      h('section', { class: 'a-card' },
-        h('div', { class: 'a-card-head' },
-          h('div', {}, h('h2', { text: 'Recent client enquiries' }), h('p', { text: 'Enquiries submitted through your website contact forms arrive here automatically.' })),
-          h('button', { class: 'a-btn', type: 'button', text: 'Open enquiries', onclick: () => { state.tab = 'enquiries'; renderNav(); renderTab(); } })
+  async function fetchAnalyticsReport(range, from = '', to = '') {
+    state.analyticsRange = range;
+    if (range === 'custom') {
+      state.analyticsFrom = from;
+      state.analyticsTo = to;
+    }
+    state.analyticsLoading = true;
+    state.analyticsError = '';
+    renderTab();
+    try {
+      const qs = new URLSearchParams({ range });
+      if (range === 'custom' && from && to) {
+        qs.set('from', from);
+        qs.set('to', to);
+      }
+      const res = await api(`/api/admin/analytics?${qs.toString()}`);
+      state.analyticsReport = res.report;
+      state.data.analyticsEnabled = res.enabled;
+    } catch (err) {
+      state.analyticsError = err.message || 'Could not load analytics report.';
+    } finally {
+      state.analyticsLoading = false;
+      if (state.tab === 'overview') renderTab();
+    }
+  }
+
+  function renderOverview() {
+    const report = state.analyticsReport || state.data.analyticsReport;
+    const { counts, reviews, activity } = state.data;
+
+    if (!report) {
+      dashContent.append(h('section', { class: 'wa-card' }, h('p', { class: 'a-empty', text: state.analyticsLoading ? 'Loading website analytics…' : 'Analytics report unavailable.' })));
+      return;
+    }
+
+    const activeRange = state.analyticsRange || report.range || '30d';
+    const rangeButtons = [
+      ['1d', '1 Day'],
+      ['7d', '7 Days'],
+      ['30d', '30 Days'],
+      ['90d', '3 Months'],
+      ['365d', '1 Year'],
+      ['custom', 'Custom']
+    ];
+
+    const fromInput = h('input', { type: 'date', value: state.analyticsFrom || report.from || '' });
+    const toInput = h('input', { type: 'date', value: state.analyticsTo || report.to || '' });
+    const customBar = activeRange === 'custom'
+      ? h('div', { class: 'wa-custom-range' },
+          h('span', { class: 'a-row-meta', text: 'From' }), fromInput,
+          h('span', { class: 'a-row-meta', text: 'To' }), toInput,
+          h('button', {
+            class: 'a-btn a-btn-sm primary',
+            type: 'button',
+            text: 'Apply range',
+            onclick: () => {
+              if (!fromInput.value || !toInput.value) { toast('Choose both start and end dates.', true); return; }
+              fetchAnalyticsReport('custom', fromInput.value, toInput.value);
+            }
+          })
+        )
+      : null;
+
+    const exportQs = new URLSearchParams({ range: activeRange });
+    if (activeRange === 'custom' && state.analyticsFrom && state.analyticsTo) {
+      exportQs.set('from', state.analyticsFrom);
+      exportQs.set('to', state.analyticsTo);
+    }
+
+    const header = h('header', { class: 'wa-header' },
+      h('div', {},
+        h('p', { class: 'wa-kicker', text: 'ANALYTICS' }),
+        h('h2', { text: 'Website Analytics' }),
+        h('p', { class: 'wa-sub', text: `Track visitors, engagement and performance on your portfolio (${report.from} to ${report.to} · Asia/Kolkata).` })
+      ),
+      h('div', { class: 'wa-controls' },
+        h('div', { class: 'wa-filters', role: 'group', 'aria-label': 'Date range filter' },
+          ...rangeButtons.map(([id, label]) => h('button', {
+            class: `wa-filter-btn${activeRange === id ? ' is-active' : ''}`,
+            type: 'button',
+            text: label,
+            onclick: () => {
+              if (id === 'custom') {
+                state.analyticsRange = 'custom';
+                renderTab();
+                return;
+              }
+              fetchAnalyticsReport(id);
+            }
+          }))
+        ),
+        h('a', { class: 'a-btn a-btn-sm', href: `/api/admin/analytics/export?${exportQs.toString()}`, download: `km-analytics-${report.from}.csv`, text: 'Export CSV ↓' })
+      )
+    );
+
+    const statusNotice = state.analyticsError
+      ? h('div', { class: 'wa-card', role: 'alert' }, h('p', { class: 'a-empty', text: state.analyticsError }))
+      : (report.kpis.pageViews.value === 0
+          ? h('div', { class: 'wa-card' }, h('p', { class: 'editor-inline-note', style: 'margin:0', text: state.data.analyticsEnabled ? 'No recorded visitor events yet for this date range. As visitors view pages and click links on your portfolio, real numbers will appear here automatically.' : 'Analytics tracking is currently paused by ANALYTICS_ENABLED=false.' }))
+          : null);
+
+    const compareLabel = report.spanDays === 1 ? 'vs previous day' : `vs previous ${report.spanDays} days`;
+    const kpiCard = (label, iconKind, data, color, sparkId, compareVal) => {
+      const delta = Number(data.changePct || 0);
+      const deltaClass = delta > 0 ? '' : delta < 0 ? ' is-down' : ' is-flat';
+      const arrow = delta > 0 ? '↑ ' : delta < 0 ? '↓ ' : '';
+      return h('article', { class: 'wa-card wa-kpi-card' },
+        h('div', { class: 'wa-kpi-top' },
+          h('span', { class: `wa-kpi-icon${color === '#33E891' ? ' is-emerald' : ''}` }, waSvgIcon(iconKind)),
+          h('span', { class: 'wa-kpi-label', text: label })
+        ),
+        h('div', { class: 'wa-kpi-body' },
+          h('div', {},
+            h('div', { class: 'wa-kpi-num-row' },
+              h('strong', { class: 'wa-kpi-value', text: formatCompactNumber(data.value) }),
+              h('span', { class: `wa-delta${deltaClass}`, text: `${arrow}${Math.abs(delta).toFixed(1)}%` })
+            ),
+            h('p', { class: 'wa-kpi-compare', text: `${compareLabel} (${formatCompactNumber(compareVal)})` })
+          ),
+          buildSparkSvg(data.spark, color, sparkId)
+        )
+      );
+    };
+
+    const rowOne = h('section', { class: 'wa-kpi-grid', 'aria-label': 'Primary metrics' },
+      kpiCard('Total Visitors', 'visitors', report.kpis.visitors, '#C9FF20', 'vis', report.kpis.visitors.previous),
+      kpiCard('Page Views', 'layers', report.kpis.pageViews, '#33E891', 'views', report.kpis.pageViews.previous),
+      kpiCard('Total Clicks', 'cursor', report.kpis.clicks, '#C9FF20', 'clicks', report.kpis.clicks.previous),
+      h('article', { class: 'wa-card wa-kpi-card' },
+        h('div', { class: 'wa-kpi-top' },
+          h('span', { class: 'wa-kpi-icon' }, waSvgIcon('bolt')),
+          h('span', { class: 'wa-kpi-label', text: 'Active Now' })
+        ),
+        h('div', { class: 'wa-kpi-body' },
+          h('div', {},
+            h('div', { class: 'wa-kpi-num-row' },
+              h('strong', { class: 'wa-kpi-value', text: formatCompactNumber(report.kpis.activeNow.value) }),
+              h('span', { class: 'wa-live-dot', 'aria-hidden': 'true' })
+            ),
+            h('p', { class: 'wa-kpi-compare', text: 'Visitors on your website' })
+          )
+        )
+      )
+    );
+
+    const trendCard = h('section', { class: 'wa-card' },
+      h('div', { class: 'wa-trend-head' },
+        h('div', {},
+          h('h3', { class: 'wa-card-title', text: 'Visitor Trend' }),
+          h('p', { class: 'wa-card-sub', text: 'Website visitors and page views over the selected period.' })
+        ),
+        h('div', { class: 'wa-legend' },
+          h('span', {}, h('i', { style: 'background:#C9FF20' }), 'Visitors'),
+          h('span', {}, h('i', { style: 'background:#33E891' }), 'Page Views')
+        )
+      ),
+      buildVisitorTrendChart(report.trend)
+    );
+
+    const rtList = report.realtime.recent || [];
+    const realtimeCard = h('aside', { class: 'wa-card' },
+      h('div', { class: 'wa-rt-head' },
+        h('h3', { class: 'wa-card-title', text: 'Real-Time Activity' }),
+        h('span', { class: 'wa-live-pill' }, h('span', { class: 'wa-live-dot', 'aria-hidden': 'true' }), 'Live')
+      ),
+      h('div', { class: 'wa-rt-hero' },
+        h('strong', { text: formatCompactNumber(report.realtime.activeVisitors) }),
+        h('span', { text: '• Active Visitors (last 5 min)' })
+      ),
+      rtList.length
+        ? h('div', { class: 'wa-rt-list' }, ...rtList.slice(0, 5).map((item) =>
+            h('div', { class: 'wa-rt-item' },
+              waSvgIcon(item.device === 'mobile' ? 'mobile' : item.device === 'tablet' ? 'tablet' : 'desktop'),
+              h('span', { class: 'wa-rt-path', title: item.label ? `${item.path} · ${item.label}` : item.path, text: item.path }),
+              h('span', { class: 'wa-rt-time', text: formatRelativeAgo(item.at) })
+            )
+          ))
+        : h('p', { class: 'a-empty', style: 'margin-top:12px', text: 'No active visitor hits in this window yet.' })
+    );
+
+    const rowTwo = h('div', { class: 'wa-row-two' }, trendCard, realtimeCard);
+
+    const shownPages = state.analyticsShowAllPages ? (report.allPages || []) : (report.topPages || []);
+    const maxPageViews = Math.max(1, ...(shownPages.map((p) => p.views)));
+    const topPagesCard = h('section', { class: 'wa-card' },
+      h('div', { class: 'wa-card-head-row' },
+        h('div', {},
+          h('h3', { class: 'wa-card-title', text: 'Top Pages' }),
+          h('p', { class: 'wa-card-sub', text: 'Most visited pages in this period.' })
+        ),
+        (report.allPages || []).length > 5
+          ? h('button', {
+              class: 'a-btn a-btn-sm',
+              type: 'button',
+              text: state.analyticsShowAllPages ? 'Show top 5' : 'View all pages',
+              onclick: () => { state.analyticsShowAllPages = !state.analyticsShowAllPages; renderTab(); }
+            })
+          : null
+      ),
+      shownPages.length
+        ? h('div', { class: 'wa-top-pages' }, ...shownPages.map((p, idx) =>
+            h('div', { class: 'wa-page-row' },
+              h('span', { class: 'wa-page-rank', text: String(idx + 1).padStart(2, '0') }),
+              h('span', { class: 'wa-page-path', title: p.title, text: p.path === '/' ? '/ (Home)' : p.path }),
+              h('strong', { class: 'wa-page-count', text: formatCompactNumber(p.views) }),
+              h('div', { class: 'wa-bar-track' }, h('div', { class: 'wa-bar-fill', style: `width:${Math.max(4, Math.round((p.views / maxPageViews) * 100))}%` }))
+            )
+          ))
+        : h('p', { class: 'a-empty', text: 'No page views recorded in this date range.' })
+    );
+
+    const sourcesCard = h('section', { class: 'wa-card' },
+      h('div', { class: 'wa-card-head-row' },
+        h('div', {},
+          h('h3', { class: 'wa-card-title', text: 'Traffic Sources' }),
+          h('p', { class: 'wa-card-sub', text: 'Where your visitors come from.' })
+        )
+      ),
+      buildSourcesDonut(report.trafficSources)
+    );
+
+    const rowThree = h('div', { class: 'wa-row-three' }, topPagesCard, sourcesCard);
+
+    const devicesCard = h('section', { class: 'wa-card' },
+      h('h3', { class: 'wa-card-title', text: 'Devices' }),
+      h('p', { class: 'wa-card-sub', text: 'Visitor breakdown by device.' }),
+      h('div', { class: 'wa-device-list' },
+        ...(report.devices.items || []).map((dev) =>
+          h('div', { class: 'wa-device-row' },
+            waSvgIcon(dev.key === 'mobile' ? 'mobile' : dev.key === 'tablet' ? 'tablet' : 'desktop'),
+            h('span', { text: dev.name }),
+            h('strong', { text: `${dev.pct.toFixed(1)}%` })
+          )
+        )
+      )
+    );
+
+    const convDelta = Number(report.conversions.changePp || 0);
+    const convDeltaStr = `${convDelta > 0 ? '↑ +' : convDelta < 0 ? '↓ ' : ''}${convDelta.toFixed(1)} pp`;
+    const conversionCard = h('section', { class: 'wa-card wa-conv-card' },
+      h('h3', { class: 'wa-card-title', text: 'Conversion Overview' }),
+      h('p', { class: 'wa-card-sub', text: 'From visit to confirmed inquiry.' }),
+      h('div', { class: 'wa-conv-stats' },
+        h('div', {},
+          h('div', { class: 'wa-kpi-num-row' },
+            h('strong', { class: 'wa-conv-big', text: `${Number(report.conversions.rate || 0).toFixed(1)}%` }),
+            h('span', { class: `wa-delta${convDelta < 0 ? ' is-down' : convDelta === 0 ? ' is-flat' : ''}`, text: convDeltaStr })
+          ),
+          h('span', { class: 'wa-conv-label', text: 'Conversion Rate' })
+        ),
+        h('div', {},
+          h('strong', { class: 'wa-conv-big', text: formatCompactNumber(report.conversions.totalInquiries) }),
+          h('span', { class: 'wa-conv-label', text: `Total Inquiries (${report.conversions.contactIntentClicks || 0} intent clicks)` })
+        )
+      ),
+      buildSparkSvg(report.conversions.spark, '#C9FF20', 'conv')
+    );
+
+    const keyMetricsCard = h('section', { class: 'wa-card' },
+      h('h3', { class: 'wa-card-title', text: `Key Metrics (${rangeButtons.find((b) => b[0] === activeRange)?.[1] || 'Period'})` }),
+      h('div', { class: 'wa-key-cols' },
+        h('div', { class: 'wa-key-col' },
+          waSvgIcon('clock'),
+          h('strong', { text: formatDurationShort(report.keyMetrics.avgEngagementSec) }),
+          h('span', { text: 'Avg. Engagement' })
+        ),
+        h('div', { class: 'wa-key-col' },
+          waSvgIcon('layers'),
+          h('strong', { text: String(report.keyMetrics.pagesPerSession || 0) }),
+          h('span', { text: 'Pages per Session' })
+        ),
+        h('div', { class: 'wa-key-col' },
+          waSvgIcon('pulse'),
+          h('strong', { text: `${Number(report.keyMetrics.bounceRate || 0).toFixed(1)}%` }),
+          h('span', { text: 'Bounce Rate' })
+        )
+      )
+    );
+
+    const rowFour = h('div', { class: 'wa-row-four' }, devicesCard, conversionCard, keyMetricsCard);
+
+    // Secondary Detailed Clicks, Projects, Browsers/OS, Scroll & Video Reports
+    const adv = report.advanced || {};
+    const advTabs = [
+      ['buttons', 'Button & CTA Clicks'],
+      ['projects', 'Project Performance'],
+      ['tech', 'Browsers & OS'],
+      ['engagement', 'Scroll Depth & Video']
+    ];
+    let advContent;
+    if (state.analyticsDetailTab === 'projects') {
+      const list = adv.projectStats || [];
+      advContent = list.length
+        ? h('div', { class: 'wa-adv-grid' }, ...list.map((p) => h('div', { class: 'wa-adv-item' }, h('span', { text: p.title }), h('strong', { text: `${p.views} views` }))))
+        : h('p', { class: 'a-empty', text: 'No case study views recorded in this range yet.' });
+    } else if (state.analyticsDetailTab === 'tech') {
+      const browsers = (adv.browsers || []).map((b) => h('div', { class: 'wa-adv-item' }, h('span', { text: `Browser · ${b.name}` }), h('strong', { text: formatCompactNumber(b.count) })));
+      const osList = (adv.operatingSystems || []).map((o) => h('div', { class: 'wa-adv-item' }, h('span', { text: `OS · ${o.name}` }), h('strong', { text: formatCompactNumber(o.count) })));
+      advContent = (browsers.length || osList.length)
+        ? h('div', { class: 'wa-adv-grid' }, ...browsers, ...osList)
+        : h('p', { class: 'a-empty', text: 'No browser/OS data recorded in this range yet.' });
+    } else if (state.analyticsDetailTab === 'engagement') {
+      const scrolls = adv.scrollMilestones || {};
+      const scrollItems = ['25', '50', '75', '100'].map((m) => h('div', { class: 'wa-adv-item' }, h('span', { text: `Scroll ${m}% reached` }), h('strong', { text: formatCompactNumber(scrolls[m] || 0) })));
+      const videoItems = (adv.videoPlays || []).map((v) => h('div', { class: 'wa-adv-item' }, h('span', { text: `Video · ${v.label}` }), h('strong', { text: `${v.count} plays` })));
+      advContent = h('div', { class: 'wa-adv-grid' }, ...scrollItems, ...videoItems);
+    } else {
+      const btns = adv.topButtons || [];
+      advContent = btns.length
+        ? h('div', { class: 'wa-adv-grid' }, ...btns.map((b) => h('div', { class: 'wa-adv-item' }, h('span', { title: b.label, text: b.label }), h('strong', { text: `${formatCompactNumber(b.count)} clicks` }))))
+        : h('p', { class: 'a-empty', text: 'No button or navigation clicks recorded yet for this period.' });
+    }
+
+    const detailedCard = h('section', { class: 'wa-card' },
+      h('div', { class: 'wa-advanced-head' },
+        h('div', {},
+          h('h3', { class: 'wa-card-title', text: 'Click Tracking & Detailed Reports' }),
+          h('p', { class: 'wa-card-sub', text: 'Breakdown of clicked buttons, project case studies, browsers, scroll depth and video interactions.' })
+        ),
+        h('div', { class: 'wa-adv-tabs' },
+          ...advTabs.map(([id, label]) => h('button', {
+            class: `wa-filter-btn${state.analyticsDetailTab === id ? ' is-active' : ''}`,
+            type: 'button',
+            text: label,
+            onclick: () => { state.analyticsDetailTab = id; renderTab(); }
+          }))
+        )
+      ),
+      advContent
+    );
+
+    const recentEnquiries = (state.data.enquiries || []).slice(0, 3);
+    const pending = reviews.filter((review) => review.status === 'pending').slice(0, 3);
+    const quickInboxRow = h('div', { class: 'wa-row-three' },
+      h('section', { class: 'wa-card' },
+        h('div', { class: 'wa-card-head-row' },
+          h('div', {}, h('h3', { class: 'wa-card-title', text: `Unread Enquiries (${counts.unreadEnquiries || 0})` }), h('p', { class: 'wa-card-sub', text: 'Latest messages from website contact forms.' })),
+          h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Open inbox →', onclick: () => { state.tab = 'enquiries'; renderNav(); renderTab(); } })
         ),
         recentEnquiries.length
           ? h('div', { class: 'a-list' }, ...recentEnquiries.map((enq) => enquiryRow(enq, true)))
           : h('p', { class: 'a-empty', text: 'No client enquiries received yet.' })
-      )
-    );
-
-    const pending = reviews.filter((review) => review.status === 'pending').slice(0, 3);
-    dashContent.append(
-      h('section', { class: 'a-card' },
-        h('div', { class: 'a-card-head' },
-          h('div', {}, h('h2', { text: 'Client reviews awaiting moderation' }), h('p', { text: 'Only approved reviews appear on the public site.' })),
-          h('button', { class: 'a-btn', type: 'button', text: 'Open client reviews' , onclick: () => { state.tab = 'reviews'; renderNav(); renderTab(); } })
+      ),
+      h('section', { class: 'wa-card' },
+        h('div', { class: 'wa-card-head-row' },
+          h('div', {}, h('h3', { class: 'wa-card-title', text: `Pending Reviews (${counts.pendingReviews || 0})` }), h('p', { class: 'wa-card-sub', text: 'Approve customer reviews for public display.' })),
+          h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Open reviews →', onclick: () => { state.tab = 'reviews'; renderNav(); renderTab(); } })
         ),
         pending.length
           ? h('div', { class: 'a-list' }, ...pending.map(reviewRowCompact))
@@ -1004,24 +1503,43 @@
       )
     );
 
-    dashContent.append(
-      h('section', { class: 'a-card' },
-        h('div', { class: 'a-card-head' }, h('div', {}, h('h2', { text: 'Recent activity' }))),
-        activity.length
-          ? h('div', { class: 'a-table-wrap' },
-              h('table', { class: 'a-table' },
-                h('thead', {}, h('tr', {}, h('th', { text: 'When' }), h('th', { text: 'Action' }), h('th', { text: 'Item' }), h('th', { text: 'By' }))),
-                h('tbody', {}, ...activity.slice(0, 6).map((entry) =>
-                  h('tr', {},
-                    h('td', { text: formatDate(entry.at) }),
-                    h('td', {}, h('strong', { text: entry.action })),
-                    h('td', { text: entry.entity + (entry.meta ? ` · ${entry.meta}` : '') }),
-                    h('td', { text: entry.actor })
-                  )
-                ))
-              )
+    const recentSysActivity = h('section', { class: 'wa-card' },
+      h('div', { class: 'wa-card-head-row' },
+        h('div', {}, h('h3', { class: 'wa-card-title', text: 'CMS Quick Actions & Recent Activity' }), h('p', { class: 'wa-card-sub', text: `${counts.publishedProjects} published projects · ${counts.publishedServices} services · ${counts.media} media assets` })),
+        h('div', { class: 'a-actions' },
+          h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '+ New project', onclick: () => { state.tab = 'projects'; state.projectId = 'new'; renderNav(); renderTab(); } }),
+          h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Media library', onclick: () => { state.tab = 'media'; renderNav(); renderTab(); } })
+        )
+      ),
+      activity.length
+        ? h('div', { class: 'a-table-wrap' },
+            h('table', { class: 'a-table' },
+              h('thead', {}, h('tr', {}, h('th', { text: 'When' }), h('th', { text: 'Action' }), h('th', { text: 'Item' }), h('th', { text: 'By' }))),
+              h('tbody', {}, ...activity.slice(0, 5).map((entry) =>
+                h('tr', {},
+                  h('td', { text: formatDate(entry.at) }),
+                  h('td', {}, h('strong', { text: entry.action })),
+                  h('td', { text: entry.entity + (entry.meta ? ` · ${entry.meta}` : '') }),
+                  h('td', { text: entry.actor })
+                )
+              ))
             )
-          : h('p', { class: 'a-empty', text: 'No activity recorded yet.' })
+          )
+        : h('p', { class: 'a-empty', text: 'No admin activity recorded yet.' })
+    );
+
+    dashContent.append(
+      h('div', { class: 'wa-dashboard' },
+        header,
+        customBar,
+        statusNotice,
+        rowOne,
+        rowTwo,
+        rowThree,
+        rowFour,
+        detailedCard,
+        quickInboxRow,
+        recentSysActivity
       )
     );
   }

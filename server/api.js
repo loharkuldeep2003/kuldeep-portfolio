@@ -391,39 +391,510 @@ function sanitizeBackup(backup) {
   }
 }
 
+function istDateKey(input = Date.now()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(input));
+  } catch {
+    return new Date(input).toISOString().slice(0, 10);
+  }
+}
+
+function istHourKey(input = Date.now()) {
+  try {
+    const h = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(new Date(input));
+    return String(Number(h) % 24).padStart(2, '0');
+  } catch {
+    return String(new Date(input).getUTCHours()).padStart(2, '0');
+  }
+}
+
+function shiftDateKey(dateKey, deltaDays) {
+  const dt = new Date(`${dateKey}T00:00:00.000Z`);
+  if (Number.isNaN(dt.getTime())) return istDateKey();
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+function listDateRangeKeys(startKey, endKey) {
+  const keys = [];
+  let cursor = startKey;
+  let guard = 0;
+  while (cursor <= endKey && guard < 400) {
+    keys.push(cursor);
+    cursor = shiftDateKey(cursor, 1);
+    guard += 1;
+  }
+  return keys;
+}
+
+function normalizeAnalyticsPath(rawPath) {
+  let clean = String(rawPath || '/').split('?')[0].split('#')[0].trim().slice(0, 180);
+  if (!clean.startsWith('/')) clean = '/' + clean;
+  if (clean === '/index.html') return '/';
+  if (clean.endsWith('.html')) clean = clean.slice(0, -5) || '/';
+  if (clean.length > 1 && clean.endsWith('/')) clean = clean.slice(0, -1);
+  if (!/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)?)?$/.test(clean)) return null;
+  return clean;
+}
+
+function createEmptyAnalyticsDay() {
+  return {
+    pageViews: 0,
+    projectViews: 0,
+    clicks: 0,
+    contactIntents: 0,
+    ctaClicks: 0,
+    conversions: 0,
+    engagementSec: 0,
+    engagementSamples: 0,
+    visitors: [],
+    uniqueVisitors: 0,
+    sessions: {},
+    paths: {},
+    projects: {},
+    sources: {},
+    devices: {},
+    browsers: {},
+    os: {},
+    buttons: {},
+    scrolls: {},
+    videos: {},
+    hours: {}
+  };
+}
+
+function ensureAnalyticsDay(settings, day) {
+  settings.analytics = settings.analytics || {};
+  const existing = settings.analytics[day] || {};
+  const base = createEmptyAnalyticsDay();
+  return Object.assign(base, existing, {
+    visitors: Array.isArray(existing.visitors) ? existing.visitors : [],
+    sessions: existing.sessions && typeof existing.sessions === 'object' ? existing.sessions : {},
+    paths: existing.paths && typeof existing.paths === 'object' ? existing.paths : {},
+    projects: existing.projects && typeof existing.projects === 'object' ? existing.projects : {},
+    sources: existing.sources && typeof existing.sources === 'object' ? existing.sources : {},
+    devices: existing.devices && typeof existing.devices === 'object' ? existing.devices : {},
+    browsers: existing.browsers && typeof existing.browsers === 'object' ? existing.browsers : {},
+    os: existing.os && typeof existing.os === 'object' ? existing.os : {},
+    buttons: existing.buttons && typeof existing.buttons === 'object' ? existing.buttons : {},
+    scrolls: existing.scrolls && typeof existing.scrolls === 'object' ? existing.scrolls : {},
+    videos: existing.videos && typeof existing.videos === 'object' ? existing.videos : {},
+    hours: existing.hours && typeof existing.hours === 'object' ? existing.hours : {}
+  });
+}
+
 async function trackPublicEvent(req, body) {
-  if (process.env.ANALYTICS_ENABLED !== 'true') return { ok: true, enabled: false };
-  const event = ['page_view', 'project_view', 'contact_intent', 'cta_click'].includes(body.event) ? body.event : null;
+  if (process.env.ANALYTICS_ENABLED === 'false') return { ok: true, enabled: false };
+  const allowed = ['page_view', 'project_view', 'contact_intent', 'cta_click', 'button_click', 'scroll_milestone', 'video_play', 'engagement_ping'];
+  const event = allowed.includes(body.event) ? body.event : null;
   if (!event) throw new HttpError(422, 'Unknown analytics event.');
-  const route = String(body.path || '/').split('?')[0].slice(0, 180);
-  if (!/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)?)?$/.test(route)) throw new HttpError(422, 'Invalid analytics path.');
+  const route = normalizeAnalyticsPath(body.path);
+  if (!route) throw new HttpError(422, 'Invalid analytics path.');
   const db = dbModule.load();
   const now = Date.now();
   const rateKey = crypto.createHash('sha256').update(String(db.settings.ipSalt || '') + auth.clientIp(req)).digest('hex');
   const previous = analyticsThrottle.get(rateKey);
-  if (previous && now - previous.startedAt < 60 * 60 * 1000 && previous.count >= 120) return { ok: true, limited: true };
+  if (previous && now - previous.startedAt < 60 * 60 * 1000 && previous.count >= 400) return { ok: true, limited: true };
   if (!previous || now - previous.startedAt >= 60 * 60 * 1000) analyticsThrottle.set(rateKey, { startedAt: now, count: 1 });
   else previous.count += 1;
   if (analyticsThrottle.size > 5000) {
     for (const [key, value] of analyticsThrottle) if (now - value.startedAt >= 60 * 60 * 1000) analyticsThrottle.delete(key);
   }
-  db.settings.analytics = db.settings.analytics || {};
-  const day = new Date().toISOString().slice(0, 10);
-  const row = db.settings.analytics[day] || { pageViews: 0, projectViews: 0, contactIntents: 0, ctaClicks: 0, paths: {}, projects: {} };
-  if (event === 'page_view' || event === 'project_view') row.pageViews += 1;
+
+  const day = istDateKey(now);
+  const hour = istHourKey(now);
+  const row = ensureAnalyticsDay(db.settings, day);
+  const hourRow = row.hours[hour] || { visitors: 0, pageViews: 0, clicks: 0 };
+
+  const vidRaw = str(body.vid, 40).replace(/[^a-zA-Z0-9_-]/g, '');
+  const sidRaw = str(body.sid, 40).replace(/[^a-zA-Z0-9_-]/g, '');
+  const vidHash = vidRaw ? crypto.createHash('sha256').update(String(db.settings.ipSalt || '') + vidRaw).digest('hex').slice(0, 14) : '';
+  const sidHash = sidRaw ? crypto.createHash('sha256').update(String(db.settings.ipSalt || '') + sidRaw).digest('hex').slice(0, 14) : '';
+
+  const device = ['mobile', 'desktop', 'tablet', 'other'].includes(body.device) ? body.device : 'desktop';
+  const browser = ['Chrome', 'Safari', 'Edge', 'Firefox', 'Opera', 'Other'].includes(body.browser) ? body.browser : 'Other';
+  const os = ['Windows', 'macOS', 'Android', 'iOS', 'Linux', 'Other'].includes(body.os) ? body.os : 'Other';
+  const source = ['Google', 'Direct', 'Instagram', 'LinkedIn', 'Behance', 'Other', 'Unknown'].includes(body.source) ? body.source : '';
+
+  let isNewDailyVisitor = false;
+  if (vidHash && !row.visitors.includes(vidHash)) {
+    isNewDailyVisitor = true;
+    if (row.visitors.length < 2500) row.visitors.push(vidHash);
+    row.uniqueVisitors = Math.max(Number(row.uniqueVisitors) || 0, row.visitors.length);
+    hourRow.visitors = (Number(hourRow.visitors) || 0) + 1;
+  }
+
+  let sessionEntry = null;
+  if (sidHash) {
+    if (!row.sessions[sidHash] && Object.keys(row.sessions).length < 2000) {
+      row.sessions[sidHash] = { p: 0, t: 0 };
+    }
+    sessionEntry = row.sessions[sidHash] || null;
+  }
+
+  if (event === 'page_view' || event === 'project_view') {
+    row.pageViews += 1;
+    hourRow.pageViews = (Number(hourRow.pageViews) || 0) + 1;
+    row.paths[route] = (Number(row.paths[route]) || 0) + 1;
+    if (sessionEntry) sessionEntry.p = (Number(sessionEntry.p) || 0) + 1;
+    row.devices[device] = (Number(row.devices[device]) || 0) + 1;
+    row.browsers[browser] = (Number(row.browsers[browser]) || 0) + 1;
+    row.os[os] = (Number(row.os[os]) || 0) + 1;
+    if (source) row.sources[source] = (Number(row.sources[source]) || 0) + 1;
+    else if (isNewDailyVisitor) row.sources.Direct = (Number(row.sources.Direct) || 0) + 1;
+  }
+
   if (event === 'project_view') {
     row.projectViews += 1;
     const slug = route.match(/^\/project\/([a-z0-9-]+)$/)?.[1];
-    if (slug) row.projects[slug] = (row.projects[slug] || 0) + 1;
+    if (slug) row.projects[slug] = (Number(row.projects[slug]) || 0) + 1;
   }
-  if (event === 'contact_intent') row.contactIntents += 1;
-  if (event === 'cta_click') row.ctaClicks += 1;
-  row.paths[route] = (row.paths[route] || 0) + 1;
+
+  if (event === 'cta_click' || event === 'button_click' || event === 'contact_intent') {
+    row.clicks += 1;
+    hourRow.clicks = (Number(hourRow.clicks) || 0) + 1;
+    const label = str(body.label || event, 60);
+    if (label) row.buttons[label] = (Number(row.buttons[label]) || 0) + 1;
+    if (event === 'cta_click') row.ctaClicks += 1;
+    if (event === 'contact_intent') row.contactIntents += 1;
+  }
+
+  if (event === 'scroll_milestone') {
+    const mark = String(Number(body.milestone) || 0);
+    if (['25', '50', '75', '100'].includes(mark)) {
+      row.scrolls[mark] = (Number(row.scrolls[mark]) || 0) + 1;
+    }
+  }
+
+  if (event === 'video_play') {
+    const vLabel = str(body.label || route, 60) || route;
+    row.videos[vLabel] = (Number(row.videos[vLabel]) || 0) + 1;
+  }
+
+  if (event === 'engagement_ping') {
+    const sec = Math.max(0, Math.min(1800, Math.round(Number(body.durationSec) || 0)));
+    if (sec > 0) {
+      row.engagementSec += sec;
+      row.engagementSamples += 1;
+      if (sessionEntry) sessionEntry.t = Math.min(3600, (Number(sessionEntry.t) || 0) + sec);
+    }
+  }
+
+  row.hours[hour] = hourRow;
   db.settings.analytics[day] = row;
-  const cutoff = new Date(now - 89 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  if (event !== 'engagement_ping' && event !== 'scroll_milestone') {
+    const live = Array.isArray(db.settings.analyticsLive) ? db.settings.analyticsLive : [];
+    live.unshift({
+      at: new Date(now).toISOString(),
+      path: route,
+      device,
+      source: source || 'Direct',
+      type: event,
+      label: str(body.label || '', 60),
+      sid: sidHash || rateKey.slice(0, 12)
+    });
+    db.settings.analyticsLive = live.slice(0, 60);
+  }
+
+  const cutoff = shiftDateKey(day, -365);
   Object.keys(db.settings.analytics).forEach((date) => { if (date < cutoff) delete db.settings.analytics[date]; });
   await dbModule.save();
   return { ok: true, enabled: true };
+}
+
+function pctChange(current, previous) {
+  if (!previous) return current > 0 ? 100 : 0;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+function aggregateAnalyticsWindow(analyticsMap, enquiries, projects, startKey, endKey) {
+  const keys = listDateRangeKeys(startKey, endKey);
+  const totals = {
+    visitors: 0,
+    pageViews: 0,
+    projectViews: 0,
+    clicks: 0,
+    ctaClicks: 0,
+    contactIntents: 0,
+    conversions: 0,
+    engagementSec: 0,
+    engagementSamples: 0,
+    sessionCount: 0,
+    bouncedSessions: 0,
+    sessionTotalPages: 0,
+    paths: {},
+    projects: {},
+    sources: { Google: 0, Direct: 0, Instagram: 0, LinkedIn: 0, Behance: 0, Other: 0, Unknown: 0 },
+    devices: { mobile: 0, desktop: 0, tablet: 0, other: 0 },
+    browsers: {},
+    os: {},
+    buttons: {},
+    scrolls: { '25': 0, '50': 0, '75': 0, '100': 0 },
+    videos: {},
+    dailySeries: []
+  };
+
+  const uniqueVisitorSet = new Set();
+
+  keys.forEach((dayKey) => {
+    const row = analyticsMap[dayKey] || {};
+    const visitorsList = Array.isArray(row.visitors) ? row.visitors : [];
+    visitorsList.forEach((v) => uniqueVisitorSet.add(v));
+    const dayVisitors = visitorsList.length || Number(row.uniqueVisitors) || (Number(row.pageViews) > 0 ? Math.max(1, Math.round((Number(row.pageViews) || 0) * 0.6)) : 0);
+    const dayViews = Number(row.pageViews) || 0;
+    const dayClicks = (Number(row.clicks) || 0) + (Number(row.clicks) ? 0 : ((Number(row.ctaClicks) || 0) + (Number(row.contactIntents) || 0)));
+
+    totals.pageViews += dayViews;
+    totals.projectViews += Number(row.projectViews) || 0;
+    totals.clicks += dayClicks;
+    totals.ctaClicks += Number(row.ctaClicks) || 0;
+    totals.contactIntents += Number(row.contactIntents) || 0;
+    totals.conversions += Number(row.conversions) || 0;
+    totals.engagementSec += Number(row.engagementSec) || 0;
+    totals.engagementSamples += Number(row.engagementSamples) || 0;
+
+    const sessions = row.sessions && typeof row.sessions === 'object' ? Object.values(row.sessions) : [];
+    sessions.forEach((s) => {
+      const p = Number(s && s.p) || 0;
+      if (p > 0) {
+        totals.sessionCount += 1;
+        totals.sessionTotalPages += p;
+        if (p === 1 && (Number(s && s.t) || 0) < 15) totals.bouncedSessions += 1;
+      }
+    });
+
+    Object.entries(row.paths || {}).forEach(([k, v]) => { totals.paths[k] = (totals.paths[k] || 0) + (Number(v) || 0); });
+    Object.entries(row.projects || {}).forEach(([k, v]) => { totals.projects[k] = (totals.projects[k] || 0) + (Number(v) || 0); });
+    Object.entries(row.sources || {}).forEach(([k, v]) => {
+      const bucket = totals.sources[k] !== undefined ? k : 'Unknown';
+      totals.sources[bucket] += Number(v) || 0;
+    });
+    Object.entries(row.devices || {}).forEach(([k, v]) => {
+      const bucket = totals.devices[k] !== undefined ? k : 'other';
+      totals.devices[bucket] += Number(v) || 0;
+    });
+    Object.entries(row.browsers || {}).forEach(([k, v]) => { totals.browsers[k] = (totals.browsers[k] || 0) + (Number(v) || 0); });
+    Object.entries(row.os || {}).forEach(([k, v]) => { totals.os[k] = (totals.os[k] || 0) + (Number(v) || 0); });
+    Object.entries(row.buttons || {}).forEach(([k, v]) => { totals.buttons[k] = (totals.buttons[k] || 0) + (Number(v) || 0); });
+    Object.entries(row.scrolls || {}).forEach(([k, v]) => { if (totals.scrolls[k] !== undefined) totals.scrolls[k] += Number(v) || 0; });
+    Object.entries(row.videos || {}).forEach(([k, v]) => { totals.videos[k] = (totals.videos[k] || 0) + (Number(v) || 0); });
+
+    totals.dailySeries.push({
+      dateKey: dayKey,
+      visitors: dayVisitors,
+      pageViews: dayViews,
+      clicks: dayClicks,
+      conversions: Number(row.conversions) || 0
+    });
+  });
+
+  const periodEnquiries = (enquiries || []).filter((e) => {
+    const dk = istDateKey(e.createdAt || Date.now());
+    return dk >= startKey && dk <= endKey;
+  });
+
+  totals.visitors = uniqueVisitorSet.size || totals.dailySeries.reduce((s, d) => s + d.visitors, 0);
+  if (!totals.conversions && periodEnquiries.length) {
+    totals.conversions = periodEnquiries.length;
+  } else {
+    totals.conversions = Math.max(totals.conversions, periodEnquiries.length);
+  }
+  return totals;
+}
+
+function formatTrendLabel(dateKey) {
+  try {
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' }).format(new Date(`${dateKey}T00:00:00Z`));
+  } catch {
+    return dateKey.slice(5);
+  }
+}
+
+function friendlyPageTitle(path, projects) {
+  if (path === '/') return '/ (Home)';
+  const prjMatch = /^\/project\/([a-z0-9-]+)$/.exec(path);
+  if (prjMatch) {
+    const prj = (projects || []).find((p) => p.slug === prjMatch[1]);
+    return prj ? `${path} (${prj.title})` : path;
+  }
+  return path;
+}
+
+function buildAnalyticsReport({ settings, projects, enquiries, range = '30d', from = '', to = '' }) {
+  const today = istDateKey();
+  const validDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  let startKey = today;
+  let endKey = today;
+  let normalizedRange = ['1d', '7d', '30d', '90d', '365d', 'custom'].includes(range) ? range : '30d';
+
+  if (normalizedRange === 'custom' && validDate(from) && validDate(to)) {
+    startKey = from <= to ? from : to;
+    endKey = from <= to ? to : from;
+  } else {
+    if (normalizedRange === 'custom') normalizedRange = '30d';
+    const spanMap = { '1d': 0, '7d': 6, '30d': 29, '90d': 89, '365d': 364 };
+    startKey = shiftDateKey(today, -(spanMap[normalizedRange] ?? 29));
+    endKey = today;
+  }
+
+  const dayKeys = listDateRangeKeys(startKey, endKey);
+  const spanDays = Math.max(1, dayKeys.length);
+  const prevEnd = shiftDateKey(startKey, -1);
+  const prevStart = shiftDateKey(prevEnd, -(spanDays - 1));
+
+  const analyticsMap = (settings && settings.analytics) || {};
+  const curr = aggregateAnalyticsWindow(analyticsMap, enquiries, projects, startKey, endKey);
+  const prev = aggregateAnalyticsWindow(analyticsMap, enquiries, projects, prevStart, prevEnd);
+
+  const now = Date.now();
+  const fiveMinAgo = now - 5 * 60 * 1000;
+  const liveFeed = (Array.isArray(settings && settings.analyticsLive) ? settings.analyticsLive : []);
+  const activeSessions = new Set(liveFeed.filter((item) => new Date(item.at).getTime() >= fiveMinAgo).map((item) => item.sid || item.path));
+
+  let trend = [];
+  if (normalizedRange === '1d') {
+    const dayRow = (analyticsMap[today] && analyticsMap[today].hours) || {};
+    for (let h = 0; h < 24; h += 1) {
+      const hh = String(h).padStart(2, '0');
+      const slot = dayRow[hh] || {};
+      trend.push({
+        label: `${hh}:00`,
+        dateKey: `${today} ${hh}:00`,
+        visitors: Number(slot.visitors) || 0,
+        pageViews: Number(slot.pageViews) || 0,
+        clicks: Number(slot.clicks) || 0
+      });
+    }
+  } else if (curr.dailySeries.length > 45) {
+    // Group into chronological weekly or monthly buckets for readable charts
+    const bucketSize = curr.dailySeries.length > 180 ? 30 : 7;
+    for (let i = 0; i < curr.dailySeries.length; i += bucketSize) {
+      const slice = curr.dailySeries.slice(i, i + bucketSize);
+      trend.push({
+        label: formatTrendLabel(slice[0].dateKey),
+        dateKey: `${slice[0].dateKey}..${slice[slice.length - 1].dateKey}`,
+        visitors: slice.reduce((a, b) => a + b.visitors, 0),
+        pageViews: slice.reduce((a, b) => a + b.pageViews, 0),
+        clicks: slice.reduce((a, b) => a + b.clicks, 0)
+      });
+    }
+  } else {
+    trend = curr.dailySeries.map((d) => ({
+      label: formatTrendLabel(d.dateKey),
+      dateKey: d.dateKey,
+      visitors: d.visitors,
+      pageViews: d.pageViews,
+      clicks: d.clicks
+    }));
+  }
+
+  const allPages = Object.entries(curr.paths)
+    .sort((a, b) => b[1] - a[1])
+    .map(([path, views]) => ({ path, title: friendlyPageTitle(path, projects), views }));
+
+  const sourceTotal = Object.values(curr.sources).reduce((s, n) => s + n, 0);
+  const sourceItems = Object.entries(curr.sources)
+    .filter(([, count]) => count > 0 || sourceTotal === 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, count]) => ({
+      name,
+      count,
+      pct: sourceTotal ? Math.round((count / sourceTotal) * 1000) / 10 : 0
+    }));
+
+  const deviceTotal = Object.values(curr.devices).reduce((s, n) => s + n, 0);
+  const deviceItems = ['mobile', 'desktop', 'tablet', ...(curr.devices.other > 0 ? ['other'] : [])].map((key) => ({
+    key,
+    name: key.charAt(0).toUpperCase() + key.slice(1),
+    count: curr.devices[key] || 0,
+    pct: deviceTotal ? Math.round(((curr.devices[key] || 0) / deviceTotal) * 1000) / 10 : 0
+  }));
+
+  const currRate = curr.visitors > 0 ? Math.round((curr.conversions / curr.visitors) * 1000) / 10 : 0;
+  const prevRate = prev.visitors > 0 ? Math.round((prev.conversions / prev.visitors) * 1000) / 10 : 0;
+  const avgEngagementSec = curr.engagementSamples > 0
+    ? Math.round(curr.engagementSec / curr.engagementSamples)
+    : (curr.sessionCount > 0 ? Math.round(curr.engagementSec / curr.sessionCount) : 0);
+  const pagesPerSession = curr.sessionCount > 0
+    ? Math.round((curr.sessionTotalPages / curr.sessionCount) * 100) / 100
+    : (curr.visitors > 0 ? Math.round((curr.pageViews / curr.visitors) * 100) / 100 : 0);
+  const bounceRate = curr.sessionCount > 0
+    ? Math.round((curr.bouncedSessions / curr.sessionCount) * 1000) / 10
+    : 0;
+
+  return {
+    range: normalizedRange,
+    from: startKey,
+    to: endKey,
+    previousFrom: prevStart,
+    previousTo: prevEnd,
+    spanDays,
+    kpis: {
+      visitors: { value: curr.visitors, previous: prev.visitors, changePct: pctChange(curr.visitors, prev.visitors), spark: trend.map((t) => t.visitors) },
+      pageViews: { value: curr.pageViews, previous: prev.pageViews, changePct: pctChange(curr.pageViews, prev.pageViews), spark: trend.map((t) => t.pageViews) },
+      clicks: { value: curr.clicks, previous: prev.clicks, changePct: pctChange(curr.clicks, prev.clicks), spark: trend.map((t) => t.clicks) },
+      activeNow: { value: activeSessions.size }
+    },
+    trend,
+    realtime: {
+      activeVisitors: activeSessions.size,
+      recent: liveFeed.slice(0, 8).map((item) => ({
+        path: item.path,
+        device: item.device || 'desktop',
+        source: item.source || 'Direct',
+        type: item.type || 'page_view',
+        label: item.label || '',
+        at: item.at
+      }))
+    },
+    topPages: allPages.slice(0, 5),
+    allPages,
+    trafficSources: { total: sourceTotal, items: sourceItems.slice(0, 7) },
+    devices: { total: deviceTotal, items: deviceItems },
+    conversions: {
+      rate: currRate,
+      previousRate: prevRate,
+      changePp: Math.round((currRate - prevRate) * 10) / 10,
+      totalInquiries: curr.conversions,
+      contactIntentClicks: curr.contactIntents,
+      spark: curr.dailySeries.slice(-14).map((d) => d.conversions)
+    },
+    keyMetrics: {
+      avgEngagementSec,
+      pagesPerSession,
+      bounceRate
+    },
+    advanced: {
+      topButtons: Object.entries(curr.buttons).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([label, count]) => ({ label, count })),
+      projectStats: Object.entries(curr.projects).sort((a, b) => b[1] - a[1]).map(([slug, views]) => ({ slug, title: projects.find((p) => p.slug === slug)?.title || slug, views })),
+      browsers: Object.entries(curr.browsers).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
+      operatingSystems: Object.entries(curr.os).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
+      scrollMilestones: curr.scrolls,
+      videoPlays: Object.entries(curr.videos).sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count })),
+      recentEvents: liveFeed.slice(0, 20)
+    }
+  };
+}
+
+function analyticsToCsv(report) {
+  const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const lines = [
+    ['Section', 'Metric / Label', 'Value', 'Period'].map(esc).join(','),
+    ['Summary', 'Range', `${report.from} to ${report.to}`, `${report.spanDays} days`].map(esc).join(','),
+    ['KPI', 'Total Visitors', report.kpis.visitors.value, `${report.kpis.visitors.changePct}%`].map(esc).join(','),
+    ['KPI', 'Page Views', report.kpis.pageViews.value, `${report.kpis.pageViews.changePct}%`].map(esc).join(','),
+    ['KPI', 'Total Clicks', report.kpis.clicks.value, `${report.kpis.clicks.changePct}%`].map(esc).join(','),
+    ['KPI', 'Conversion Rate (%)', report.conversions.rate, `${report.conversions.totalInquiries} inquiries`].map(esc).join(','),
+    ['Key Metric', 'Avg Engagement (sec)', report.keyMetrics.avgEngagementSec, ''].map(esc).join(','),
+    ['Key Metric', 'Pages per Session', report.keyMetrics.pagesPerSession, ''].map(esc).join(','),
+    ['Key Metric', 'Bounce Rate (%)', report.keyMetrics.bounceRate, ''].map(esc).join(',')
+  ];
+  (report.allPages || []).forEach((p) => lines.push(['Page', p.path, p.views, ''].map(esc).join(',')));
+  (report.advanced?.topButtons || []).forEach((b) => lines.push(['Button Click', b.label, b.count, ''].map(esc).join(',')));
+  (report.trafficSources?.items || []).forEach((s) => lines.push(['Traffic Source', s.name, s.count, `${s.pct}%`].map(esc).join(',')));
+  (report.devices?.items || []).forEach((d) => lines.push(['Device', d.name, d.count, `${d.pct}%`].map(esc).join(',')));
+  return lines.join('\n');
 }
 
 function analyticsSummary(settings, projects) {
@@ -857,6 +1328,11 @@ async function submitContactEnquiry(req, body) {
   };
 
   db.enquiries.unshift(enquiry);
+  if (process.env.ANALYTICS_ENABLED !== 'false') {
+    const convDay = ensureAnalyticsDay(db.settings, istDateKey());
+    convDay.conversions += 1;
+    db.settings.analytics[istDateKey()] = convDay;
+  }
   audit(enquiry.email, 'contact.submitted', 'enquiry', enquiry.id, enquiry.service);
 
   // Mirror the enquiry into the Supabase contact_enquiries table when that datastore is active.
@@ -998,7 +1474,8 @@ function adminSnapshot(found) {
       media: db.media.length
     },
     analytics: analyticsSummary(db.settings, projects),
-    analyticsEnabled: process.env.ANALYTICS_ENABLED === 'true',
+    analyticsReport: buildAnalyticsReport({ settings: db.settings, projects, enquiries: db.enquiries || [], range: '30d' }),
+    analyticsEnabled: process.env.ANALYTICS_ENABLED !== 'false',
     mediaStorageConfigured: mediaStorage.isConfigured()
   };
 }
@@ -1554,6 +2031,41 @@ async function handleAdminApi(req, res, url) {
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'GET') return sendJson(res, 200, { tool });
+  }
+
+  if (p === '/api/admin/analytics' && req.method === 'GET') {
+    const db = dbModule.load();
+    const report = buildAnalyticsReport({
+      settings: db.settings,
+      projects: db.projects || [],
+      enquiries: db.enquiries || [],
+      range: str(url.query.range || '30d', 12),
+      from: str(url.query.from || '', 12),
+      to: str(url.query.to || '', 12)
+    });
+    return sendJson(res, 200, { report, enabled: process.env.ANALYTICS_ENABLED !== 'false' });
+  }
+
+  if (p === '/api/admin/analytics/export' && req.method === 'GET') {
+    const db = dbModule.load();
+    const report = buildAnalyticsReport({
+      settings: db.settings,
+      projects: db.projects || [],
+      enquiries: db.enquiries || [],
+      range: str(url.query.range || '30d', 12),
+      from: str(url.query.from || '', 12),
+      to: str(url.query.to || '', 12)
+    });
+    const csv = analyticsToCsv(report);
+    const fname = `km-analytics-${report.from}-to-${report.to}.csv`;
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Length': Buffer.byteLength(csv),
+      'Content-Disposition': `attachment; filename="${fname}"`,
+      'Cache-Control': 'no-store'
+    });
+    res.end(csv);
+    return;
   }
 
   /* --- enquiries --- */
