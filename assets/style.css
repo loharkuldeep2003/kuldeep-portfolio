@@ -3867,23 +3867,29 @@ body:not(.admin-body) .hero-title {
   font-weight: 400;
   font-size: clamp(3.4rem, 8.2vw, 6.85rem);
   letter-spacing: -0.01em;
-  line-height: 0.96;
+  line-height: 1.06;
 }
 body:not(.admin-body) .section-title {
   font-family: var(--font-editorial);
   font-weight: 500;
   font-size: clamp(2.35rem, 5vw, 3.85rem);
+  line-height: 1.1;
 }
 body:not(.admin-body) .footer-statement p {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(2.2rem, 5.4vw, 3.9rem);
   letter-spacing: -0.01em;
+  line-height: 1.1;
 }
 body:not(.admin-body) :is(.hero-title, .section-title, .footer-statement p, .about-copy h2, .contact-info h2) .lime {
+  display: inline-block;
   font-family: var(--font-italic);
   font-style: italic;
   font-weight: 500;
+  line-height: 1.15;
+  padding: 0.12em 0.08em 0.26em 0.02em;
+  margin: -0.12em -0.08em -0.26em -0.02em;
   background: linear-gradient(125deg, #FAEBDC 0%, #D8AA80 48%, #8F674D 100%);
   -webkit-background-clip: text;
   background-clip: text;
