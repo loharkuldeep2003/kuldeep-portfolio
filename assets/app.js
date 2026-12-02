@@ -458,6 +458,8 @@
       return;
     }
 
+    document.documentElement.classList.add('is-preloading');
+
     let seenBefore = false;
     try { seenBefore = sessionStorage.getItem('km-seen-intro') === '1'; } catch {}
     const duration = seenBefore ? 780 : 1450;
