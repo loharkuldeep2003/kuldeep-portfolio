@@ -252,26 +252,53 @@
     }
   }
 
+  function findHoverGalleryImage(project) {
+    const coverUrl = String((project && project.cover) || '').trim();
+    const gallery = Array.isArray(project && project.gallery) ? project.gallery : [];
+    const candidates = gallery
+      .map((entry) => {
+        if (!entry) return null;
+        const url = typeof entry === 'string' ? entry : String(entry.url || '').trim();
+        const kind = typeof entry === 'object' ? String(entry.kind || '').toLowerCase() : '';
+        const alt = typeof entry === 'object' ? String(entry.alt || '').trim() : '';
+        const isVideo = kind === 'video' || /\.(mp4|webm|mov|ogg|m4v)($|\?)/i.test(url);
+        return url && !isVideo ? { url, alt } : null;
+      })
+      .filter(Boolean);
+    return candidates.find((item) => item.url !== coverUrl) || null;
+  }
+
   function projectCard(project) {
     const isClean = location.protocol.startsWith('http') && !location.pathname.endsWith('.html');
     const href = isClean ? `/project/${encodeURIComponent(project.slug)}` : `project.html?slug=${encodeURIComponent(project.slug)}`;
-    const meta = [project.category, project.year].filter(Boolean).join(' · ');
-    return el('a', {
-      class: 'project',
+    const primaryMedia = mediaElement(project.cover, project.coverAlt || project.title, project.coverPlayback, project.coverKind);
+    const hoverItem = findHoverGalleryImage(project);
+    let hoverMedia = null;
+    if (hoverItem && hoverItem.url) {
+      hoverMedia = el('img', {
+        class: 'project-hover-media',
+        src: hoverItem.url,
+        alt: '',
+        'aria-hidden': 'true',
+        loading: 'lazy',
+        decoding: 'async'
+      });
+      hoverMedia.addEventListener('error', () => {
+        hoverMedia.remove();
+        card.classList.remove('has-hover-swap');
+      }, { once: true });
+    }
+    const card = el('a', {
+      class: `project${hoverMedia ? ' has-hover-swap' : ''}`,
       href: href,
       'data-project-slug': project.slug,
       'aria-label': 'Open ' + project.title + ' project',
       'data-reveal': ''
     }, el('div', { class: 'project-shell' }, el('div', { class: 'project-media' },
-      mediaElement(project.cover, project.coverAlt || project.title, project.coverPlayback, project.coverKind),
-      el('div', { class: 'project-cap' },
-        el('span', { class: 'project-cap-main' },
-          meta ? el('span', { class: 'project-cap-cat', text: meta }) : null,
-          el('span', { class: 'project-cap-title', text: project.title })
-        ),
-        el('span', { class: 'project-cap-cta' }, 'View case study', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
-      )
+      primaryMedia,
+      hoverMedia
     )));
+    return card;
   }
 
   function renderProjects(projects) {
