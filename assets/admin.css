@@ -3273,17 +3273,22 @@
   flex: none;
   margin-left: auto;
 }
-.revision-edit-btn {
+.revision-edit-btn,
+.prj-menu-btn.revision-edit-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 12px;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  padding: 7px 14px;
   border: 1px solid rgba(216, 170, 128, 0.28);
   border-radius: 9px;
-  background: rgba(34, 24, 18, 0.72);
+  background: rgba(34, 24, 18, 0.78);
   color: #F7F1EB;
-  font: 600 12.5px var(--font-sans);
+  font: 600 12.5px/1.2 var(--font-sans);
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }

@@ -1899,7 +1899,7 @@
           other.classList.remove('is-floating');
         }
       });
-      document.querySelectorAll('.prj-menu-btn[aria-expanded="true"]').forEach((otherBtn) => {
+      document.querySelectorAll('.prj-menu-btn[aria-expanded="true"], .revision-edit-btn[aria-expanded="true"]').forEach((otherBtn) => {
         if (otherBtn !== btn) otherBtn.setAttribute('aria-expanded', 'false');
       });
       if (willOpen) {
@@ -4553,7 +4553,7 @@
     const isOpenDiff = state.expandedRevisionId === revision.id;
     const wrap = h('div', { class: 'prj-menu-wrap' });
     const btn = h('button', {
-      class: 'revision-edit-btn prj-menu-btn',
+      class: 'revision-edit-btn',
       type: 'button',
       'aria-label': `Edit revision actions for ${revision.label || revision.entityId}`,
       'aria-expanded': 'false'
@@ -4610,7 +4610,7 @@
           other.classList.remove('is-floating');
         }
       });
-      document.querySelectorAll('.prj-menu-btn[aria-expanded="true"]').forEach((otherBtn) => {
+      document.querySelectorAll('.prj-menu-btn[aria-expanded="true"], .revision-edit-btn[aria-expanded="true"]').forEach((otherBtn) => {
         if (otherBtn !== btn) otherBtn.setAttribute('aria-expanded', 'false');
       });
       if (willOpen) {
