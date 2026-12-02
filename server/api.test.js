@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyticsSummary, sanitizeBackup, ipHash } = require('./api');
+const { analyticsSummary, sanitizeBackup, ipHash, reorderMediaList } = require('./api');
 const dbModule = require('./db');
 
 test('analytics summary aggregates daily counts and ranks project views', () => {
@@ -49,4 +49,10 @@ test('ipHash hashes request client IP cleanly without undefined globals', () => 
   const digest = ipHash(fakeReq);
   assert.equal(typeof digest, 'string');
   assert.equal(digest.length, 32);
+});
+
+test('reorderMediaList reorders matching IDs and preserves trailing unfiltered items', () => {
+  const input = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  const reordered = reorderMediaList(input, ['c', 'a']);
+  assert.deepEqual(reordered.map((m) => m.id), ['c', 'a', 'b', 'd']);
 });

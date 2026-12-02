@@ -44,6 +44,7 @@
     mediaQuery: '',
     mediaFilter: 'all',
     mediaCollection: 'all',
+    mediaSelectedIds: [],
     projectSearch: '',
     projectStatus: 'all',
     projectCategory: 'all',
@@ -2530,6 +2531,16 @@
     });
 
     const galleryPreview = h('div', { class: 'project-gallery-preview' });
+    let draggedGalleryIndex = null;
+    const reorderGalleryItems = (fromIdx, toIdx) => {
+      if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+      const current = lines(gallery.value);
+      if (fromIdx < 0 || fromIdx >= current.length || toIdx < 0 || toIdx >= current.length) return;
+      const [moved] = current.splice(fromIdx, 1);
+      current.splice(toIdx, 0, moved);
+      gallery.value = current.join('\n');
+      gallery.dispatchEvent(new Event('input', { bubbles: true }));
+    };
     const refreshGalleryPreview = () => {
       const items = lines(gallery.value).map((line) => {
         const [url, alt = ''] = line.split('|').map((part) => part.trim());
@@ -2554,11 +2565,40 @@
             const mediaEl = isVid
               ? h('video', { src: adminMediaUrl(item.url), muted: true, playsinline: true, preload: 'metadata' })
               : h('img', { src: adminMediaUrl(item.url), alt: item.alt || `Gallery image ${index + 1}`, loading: 'lazy' });
-            const wrap = h('div', { class: 'project-gallery-preview-item', title: item.alt || `Gallery item ${index + 1}` },
-              mediaEl,
-              h('span', { text: String(index + 1) }),
-              removeBtn
-            );
+            const wrap = h('div', {
+              class: 'project-gallery-preview-item',
+              draggable: 'true',
+              title: `${item.alt || `Gallery item ${index + 1}`} — drag to reorder`,
+              'data-gallery-index': String(index)
+            },
+            mediaEl,
+            h('span', { text: String(index + 1) }),
+            removeBtn);
+            wrap.addEventListener('dragstart', (e) => {
+              draggedGalleryIndex = index;
+              wrap.classList.add('is-dragging');
+              if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(index));
+              }
+            });
+            wrap.addEventListener('dragover', (e) => {
+              if (draggedGalleryIndex === null || draggedGalleryIndex === index) return;
+              e.preventDefault();
+              wrap.classList.add('is-drop-target');
+            });
+            wrap.addEventListener('dragleave', () => wrap.classList.remove('is-drop-target'));
+            wrap.addEventListener('drop', (e) => {
+              e.preventDefault();
+              wrap.classList.remove('is-drop-target');
+              const from = draggedGalleryIndex;
+              draggedGalleryIndex = null;
+              reorderGalleryItems(from, index);
+            });
+            wrap.addEventListener('dragend', () => {
+              draggedGalleryIndex = null;
+              galleryPreview.querySelectorAll('.project-gallery-preview-item').forEach((n) => n.classList.remove('is-dragging', 'is-drop-target'));
+            });
             mediaEl.addEventListener('error', () => {
               wrap.classList.add('is-broken');
               wrap.title = `Unavailable file (${item.url}) — click × to remove`;
@@ -4024,25 +4064,236 @@
     const collectionFilter = select('mediaCollection', state.mediaCollection, [{ value: 'all', label: 'All albums' }, ...collections.map((name) => ({ value: name, label: name }))]);
     const grid = h('div', { class: 'media-grid' });
     const countLabel = h('h2', { text: '' });
+
+    let filteredItems = [];
+    let draggedMediaId = null;
+
+    const validIds = new Set((state.data.media || []).map((m) => m.id));
+    state.mediaSelectedIds = (state.mediaSelectedIds || []).filter((id) => validIds.has(id));
+
+    const selectAllBtn = h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Select all' });
+    const clearSelBtn = h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Clear', hidden: true });
+    const selCountBadge = h('span', { class: 'media-bulk-count', hidden: true });
+    const bulkHint = h('span', { class: 'media-bulk-hint', text: 'Drag any card to reorder · Check multiple to bulk edit or delete' });
+    const bulkEditBtn = h('button', { class: 'a-btn a-btn-sm primary', type: 'button', text: '✎ Edit selected', hidden: true });
+    const bulkDeleteBtn = h('button', { class: 'a-btn a-btn-sm danger', type: 'button', text: 'Delete selected', hidden: true });
+
+    const bulkBar = h('div', { class: 'media-bulk-bar' },
+      h('div', { class: 'media-bulk-left' }, selectAllBtn, clearSelBtn, selCountBadge, bulkHint),
+      h('div', { class: 'media-bulk-right' }, bulkEditBtn, bulkDeleteBtn)
+    );
+
+    const syncBulkUi = () => {
+      const selSet = new Set(state.mediaSelectedIds || []);
+      const count = selSet.size;
+      const visibleIds = filteredItems.map((m) => m.id);
+      const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selSet.has(id));
+
+      bulkBar.classList.toggle('has-selection', count > 0);
+      selectAllBtn.disabled = filteredItems.length === 0;
+      selectAllBtn.textContent = allVisibleSelected ? `Unselect all (${filteredItems.length})` : `Select all (${filteredItems.length})`;
+      clearSelBtn.hidden = count === 0;
+      selCountBadge.hidden = count === 0;
+      selCountBadge.textContent = `${count} selected`;
+      bulkHint.hidden = count > 0;
+      bulkEditBtn.hidden = count === 0;
+      bulkEditBtn.textContent = `✎ Edit selected (${count})`;
+      bulkDeleteBtn.hidden = count === 0;
+      bulkDeleteBtn.textContent = `Delete selected (${count})`;
+
+      grid.querySelectorAll('.media-item[data-media-id]').forEach((cardEl) => {
+        const isSel = selSet.has(cardEl.dataset.mediaId);
+        cardEl.classList.toggle('is-selected', isSel);
+        const chk = cardEl.querySelector('.media-card-check');
+        if (chk) chk.classList.toggle('is-checked', isSel);
+        const inputEl = cardEl.querySelector('.media-card-check input');
+        if (inputEl) inputEl.checked = isSel;
+      });
+    };
+
+    const toggleMediaSelection = (id, forceState = null) => {
+      const next = new Set(state.mediaSelectedIds || []);
+      const shouldSelect = forceState === null ? !next.has(id) : Boolean(forceState);
+      if (shouldSelect) next.add(id);
+      else next.delete(id);
+      state.mediaSelectedIds = [...next];
+      syncBulkUi();
+    };
+
+    const reorderMediaCardsById = async (sourceId, targetId) => {
+      const fullList = (state.data.media || []).slice();
+      const fromIdx = fullList.findIndex((m) => m.id === sourceId);
+      const toIdx = fullList.findIndex((m) => m.id === targetId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+      const [moved] = fullList.splice(fromIdx, 1);
+      fullList.splice(toIdx, 0, moved);
+      state.data.media = fullList;
+      renderGrid();
+      try {
+        await api('/api/admin/media/reorder', {
+          method: 'POST',
+          body: JSON.stringify({ ids: fullList.map((m) => m.id) })
+        });
+        toast('Media position order saved.');
+        await loadData();
+        renderTab();
+      } catch (err) {
+        toast(err.message || 'Could not reorder media.', true);
+      }
+    };
+
+    selectAllBtn.addEventListener('click', () => {
+      const selSet = new Set(state.mediaSelectedIds || []);
+      const visibleIds = filteredItems.map((m) => m.id);
+      const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selSet.has(id));
+      if (allVisibleSelected) {
+        visibleIds.forEach((id) => selSet.delete(id));
+      } else {
+        visibleIds.forEach((id) => selSet.add(id));
+      }
+      state.mediaSelectedIds = [...selSet];
+      syncBulkUi();
+    });
+
+    clearSelBtn.addEventListener('click', () => {
+      state.mediaSelectedIds = [];
+      syncBulkUi();
+    });
+
+    bulkEditBtn.addEventListener('click', () => {
+      const selSet = new Set(state.mediaSelectedIds || []);
+      const selectedItems = (state.data.media || []).filter((m) => selSet.has(m.id));
+      if (!selectedItems.length) return;
+      openMediaBulkEditModal(selectedItems);
+    });
+
+    bulkDeleteBtn.addEventListener('click', async () => {
+      const ids = [...(state.mediaSelectedIds || [])];
+      if (!ids.length) return;
+      if (!confirmAction(`Delete ${ids.length} selected media item${ids.length === 1 ? '' : 's'}? They will also be removed from any project or service using them.`)) return;
+      bulkDeleteBtn.disabled = true;
+      bulkEditBtn.disabled = true;
+      try {
+        const res = await api('/api/admin/media/bulk-delete', {
+          method: 'POST',
+          body: JSON.stringify({ ids })
+        });
+        state.mediaSelectedIds = [];
+        const refs = res && res.removedFromCount ? ` (${res.removedFromCount} reference${res.removedFromCount === 1 ? '' : 's'} cleaned)` : '';
+        toast(`Deleted ${res.deletedCount || ids.length} media item${ids.length === 1 ? '' : 's'}${refs}.`);
+        await loadData();
+        renderTab();
+      } catch (err) {
+        toast(err.message || 'Could not delete selected media.', true);
+      } finally {
+        bulkDeleteBtn.disabled = false;
+        bulkEditBtn.disabled = false;
+      }
+    });
+
     const renderGrid = () => {
       state.mediaQuery = search.value;
       state.mediaFilter = kindFilter.value;
       state.mediaCollection = collectionFilter.value;
       const query = state.mediaQuery.trim().toLowerCase();
-      const items = state.data.media.filter((item) => {
+      filteredItems = state.data.media.filter((item) => {
         const kind = item.kind || (String(item.mime || '').startsWith('video/') ? 'video' : 'image');
         return (state.mediaFilter === 'all' || state.mediaFilter === kind) && (state.mediaCollection === 'all' || (item.collection || '') === state.mediaCollection) && (!query || `${item.filename} ${item.alt || ''} ${item.collection || ''}`.toLowerCase().includes(query));
       });
-      countLabel.textContent = `Library (${items.length} of ${state.data.media.length})`;
+      countLabel.textContent = `Library (${filteredItems.length} of ${state.data.media.length})`;
       grid.replaceChildren();
-      if (!items.length) grid.append(h('p', { class: 'a-empty', text: state.data.media.length ? 'No media matches this search.' : 'No uploaded media yet.' }));
-      else items.forEach((item) => grid.append(mediaCard(item)));
+      if (!filteredItems.length) {
+        grid.append(h('p', { class: 'a-empty', text: state.data.media.length ? 'No media matches this search.' : 'No uploaded media yet.' }));
+      } else {
+        filteredItems.forEach((item) => grid.append(mediaCard(item, {
+          toggleSelection: toggleMediaSelection,
+          getDraggedId: () => draggedMediaId,
+          setDraggedId: (val) => { draggedMediaId = val; },
+          onReorder: reorderMediaCardsById
+        })));
+      }
+      syncBulkUi();
     };
     search.addEventListener('input', renderGrid);
     kindFilter.addEventListener('change', renderGrid);
     collectionFilter.addEventListener('change', renderGrid);
     renderGrid();
-    dashContent.append(h('section', { class: 'a-card' }, h('div', { class: 'a-card-head' }, countLabel), h('div', { class: 'row media-library-filters' }, field('Search', search), field('Type', kindFilter), field('Album', collectionFilter)), grid));
+    dashContent.append(h('section', { class: 'a-card' }, h('div', { class: 'a-card-head' }, countLabel), h('div', { class: 'row media-library-filters' }, field('Search', search), field('Type', kindFilter), field('Album', collectionFilter)), bulkBar, grid));
+  }
+
+  function openMediaBulkEditModal(items) {
+    document.querySelectorAll('.media-modal-backdrop').forEach((node) => node.remove());
+    const collectionInput = input('bulkCollection', '', { placeholder: 'e.g. TERRAX, Brand Identity (leave blank to keep unchanged)' });
+    const clearAlbumCheck = h('input', { type: 'checkbox' });
+    const altInput = input('bulkAlt', '', { placeholder: 'Optional shared alt text (leave blank to keep each item’s alt text)' });
+    const applyBtn = h('button', { class: 'a-btn primary', type: 'button', text: `Save changes (${items.length})` });
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', onKey);
+
+    applyBtn.addEventListener('click', async () => {
+      const payload = { ids: items.map((i) => i.id) };
+      if (clearAlbumCheck.checked) payload.collection = '';
+      else if (collectionInput.value.trim()) payload.collection = collectionInput.value.trim();
+      if (altInput.value.trim()) payload.alt = altInput.value.trim();
+      if (payload.collection === undefined && payload.alt === undefined) {
+        toast('Enter an album name, check Clear album, or enter Alt text first.', true);
+        return;
+      }
+      applyBtn.disabled = true;
+      try {
+        await api('/api/admin/media/bulk-update', { method: 'POST', body: JSON.stringify(payload) });
+        toast(`Updated ${items.length} media item${items.length === 1 ? '' : 's'}.`);
+        closeModal();
+        await loadData();
+        renderTab();
+      } catch (err) {
+        toast(err.message || 'Could not update selected media.', true);
+      } finally {
+        applyBtn.disabled = false;
+      }
+    });
+
+    const thumbs = h('div', { class: 'media-bulk-thumbs' },
+      ...items.slice(0, 12).map((item) => {
+        const isVid = item.kind === 'video' || String(item.mime || '').startsWith('video/');
+        return isVid
+          ? h('video', { class: 'media-bulk-thumb', src: adminMediaUrl(item.url), muted: 'muted', preload: 'metadata' })
+          : h('img', { class: 'media-bulk-thumb', src: adminMediaUrl(item.url), alt: item.alt || item.filename || '' });
+      })
+    );
+
+    const modal = h('div', { class: 'media-modal', style: 'width:min(600px, 100%);', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Bulk edit ${items.length} media items` },
+      h('div', { class: 'media-modal-head' },
+        h('div', {},
+          h('p', { class: 'overview-eyebrow', style: 'margin:0 0 4px;', text: 'BULK MEDIA EDIT' }),
+          h('h3', { text: `Edit ${items.length} selected asset${items.length === 1 ? '' : 's'}` })
+        ),
+        h('button', { class: 'media-modal-close', type: 'button', 'aria-label': 'Close bulk media editor', text: '✕', onclick: closeModal })
+      ),
+      thumbs,
+      items.length > 12 ? h('p', { class: 'media-meta', style: 'margin:0;', text: `+ ${items.length - 12} more selected` }) : null,
+      h('div', { class: 'a-form' },
+        field('Collection / album', collectionInput),
+        h('label', { class: 'a-check' }, clearAlbumCheck, h('span', { text: 'Clear collection / album on selected items' })),
+        field('Alt text (optional)', altInput),
+        h('div', { class: 'a-actions' },
+          applyBtn,
+          h('button', { class: 'a-btn', type: 'button', text: 'Cancel', onclick: closeModal })
+        )
+      )
+    );
+
+    const backdrop = h('div', { class: 'media-modal-backdrop' }, modal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    document.body.append(backdrop);
   }
 
   function openMediaEditModal(item) {
@@ -4224,8 +4475,34 @@
     document.body.append(backdrop);
   }
 
-  function mediaCard(item) {
+  function mediaCard(item, opts = {}) {
     const isVideo = item.kind === 'video' || String(item.mime || '').startsWith('video/');
+    const isSelected = (state.mediaSelectedIds || []).includes(item.id);
+    const checkInput = h('input', {
+      type: 'checkbox',
+      checked: isSelected,
+      'aria-label': `Select ${item.alt || item.filename || 'media'}`,
+      onchange: (e) => {
+        e.stopPropagation();
+        if (opts.toggleSelection) opts.toggleSelection(item.id, checkInput.checked);
+      }
+    });
+    const checkPill = h('label', {
+      class: `media-card-check${isSelected ? ' is-checked' : ''}`,
+      title: 'Select media item',
+      onclick: (e) => e.stopPropagation()
+    },
+    checkInput,
+    h('span', { class: 'media-card-check-box', 'aria-hidden': 'true', text: '✓' }));
+
+    const dragHandle = h('span', {
+      class: 'media-card-drag-handle',
+      title: 'Drag to reorder position',
+      'aria-label': `Drag to reorder ${item.filename || 'media'}`,
+      text: '⋮⋮',
+      onclick: (e) => e.stopPropagation()
+    });
+
     const editBtn = h('button', {
       class: 'media-card-edit-btn',
       type: 'button',
@@ -4237,17 +4514,61 @@
         openMediaEditModal(item);
       }
     });
+
+    const topRight = h('div', { class: 'media-card-top-right' }, dragHandle, editBtn);
+
     const card = h('div', {
-      class: 'media-item',
-      title: item.alt || item.filename || 'Click to edit media',
-      onclick: () => openMediaEditModal(item)
+      class: `media-item${isSelected ? ' is-selected' : ''}`,
+      draggable: 'true',
+      'data-media-id': item.id,
+      title: item.alt || item.filename || 'Click to edit or drag to reorder',
+      onclick: () => {
+        if ((state.mediaSelectedIds || []).length > 0 && opts.toggleSelection) {
+          opts.toggleSelection(item.id);
+        } else {
+          openMediaEditModal(item);
+        }
+      }
     },
       isVideo
         ? h('video', { src: adminMediaUrl(item.url), muted: 'muted', preload: 'metadata', playsinline: 'playsinline', 'aria-label': item.filename })
         : h('img', { src: adminMediaUrl(item.url), alt: item.alt || item.filename || '', loading: 'lazy' }),
+      checkPill,
       isVideo ? h('span', { class: 'media-card-kind', text: 'VIDEO' }) : null,
-      editBtn
+      topRight
     );
+
+    card.addEventListener('dragstart', (e) => {
+      if (opts.setDraggedId) opts.setDraggedId(item.id);
+      card.classList.add('is-dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(item.id));
+      }
+    });
+    card.addEventListener('dragover', (e) => {
+      const sourceId = opts.getDraggedId ? opts.getDraggedId() : null;
+      if (!sourceId || sourceId === item.id) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      card.classList.add('is-drop-target');
+    });
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('is-drop-target');
+    });
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('is-drop-target');
+      const sourceId = (opts.getDraggedId && opts.getDraggedId()) || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+      if (opts.setDraggedId) opts.setDraggedId(null);
+      if (!sourceId || sourceId === item.id) return;
+      if (opts.onReorder) opts.onReorder(sourceId, item.id);
+    });
+    card.addEventListener('dragend', () => {
+      if (opts.setDraggedId) opts.setDraggedId(null);
+      document.querySelectorAll('.media-item').forEach((n) => n.classList.remove('is-dragging', 'is-drop-target'));
+    });
+
     return card;
   }
 

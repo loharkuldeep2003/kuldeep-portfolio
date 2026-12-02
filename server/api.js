@@ -1680,6 +1680,26 @@ function replaceUrlEverywhere(oldUrl, newUrl, mediaInfo = null) {
   if (db.seo && db.seo.shareImage === oldUrl) db.seo.shareImage = newUrl;
 }
 
+function reorderMediaList(mediaList, orderedIds) {
+  const list = Array.isArray(mediaList) ? mediaList : [];
+  const ids = Array.isArray(orderedIds) ? orderedIds.map((id) => String(id || '').trim()).filter(Boolean) : [];
+  if (!ids.length) return list.slice();
+  const byId = new Map(list.map((item) => [item.id, item]));
+  const seen = new Set();
+  const reordered = [];
+  ids.forEach((id) => {
+    const item = byId.get(id);
+    if (item && !seen.has(id)) {
+      seen.add(id);
+      reordered.push(item);
+    }
+  });
+  list.forEach((item) => {
+    if (!seen.has(item.id)) reordered.push(item);
+  });
+  return reordered;
+}
+
 function removeUrlEverywhere(url) {
   const db = dbModule.load();
   const affected = [];
@@ -2409,6 +2429,61 @@ async function handleAdminApi(req, res, url) {
     await dbModule.save();
     return sendJson(res, 201, { media: item });
   }
+  if (p === '/api/admin/media/reorder' && req.method === 'POST') {
+    const body = await readJson(req);
+    const ids = Array.isArray(body.ids) ? body.ids : [];
+    const db = dbModule.load();
+    if (!Array.isArray(db.media)) db.media = [];
+    db.media = reorderMediaList(db.media, ids);
+    audit(found.admin.email, 'media.reordered', 'media', 'reorder', `${ids.length} items`);
+    await dbModule.save();
+    return sendJson(res, 200, { ok: true, media: db.media });
+  }
+
+  if (p === '/api/admin/media/bulk-update' && req.method === 'POST') {
+    const body = await readJson(req);
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map((id) => str(id, 80)).filter(Boolean))];
+    if (!ids.length || ids.length > 200) throw new HttpError(422, 'Select between 1 and 200 media items.');
+    if (body.collection === undefined && body.alt === undefined) throw new HttpError(422, 'Provide collection or alt text to update.');
+    const db = dbModule.load();
+    const idSet = new Set(ids);
+    let updatedCount = 0;
+    const now = new Date().toISOString();
+    (db.media || []).forEach((item) => {
+      if (!idSet.has(item.id)) return;
+      if (body.collection !== undefined) item.collection = str(body.collection, 48);
+      if (body.alt !== undefined) item.alt = str(body.alt, 200);
+      item.updatedAt = now;
+      updatedCount += 1;
+    });
+    if (!updatedCount) throw new HttpError(404, 'No matching media items found.');
+    audit(found.admin.email, 'media.bulk_updated', 'media', 'bulk', `${updatedCount} items`);
+    await dbModule.save();
+    return sendJson(res, 200, { ok: true, updatedCount });
+  }
+
+  if (p === '/api/admin/media/bulk-delete' && req.method === 'POST') {
+    const body = await readJson(req);
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map((id) => str(id, 80)).filter(Boolean))];
+    if (!ids.length || ids.length > 200) throw new HttpError(422, 'Select between 1 and 200 media items.');
+    const db = dbModule.load();
+    const idSet = new Set(ids);
+    const targets = (db.media || []).filter((m) => idSet.has(m.id));
+    if (!targets.length) throw new HttpError(404, 'No matching media items found.');
+    let removedFromCount = 0;
+    targets.forEach((item) => {
+      removedFromCount += removeUrlEverywhere(item.url).length;
+    });
+    db.media = (db.media || []).filter((m) => !idSet.has(m.id));
+    await Promise.allSettled(targets.map((item) => (
+      item.storagePath ? mediaStorage.deleteObject(item.storagePath) : Promise.resolve()
+    )));
+    targets.forEach((item) => deleteUploadFile(item.url));
+    audit(found.admin.email, 'media.bulk_deleted', 'media', 'bulk', `${targets.length} items`);
+    await dbModule.save();
+    return sendJson(res, 200, { ok: true, deletedCount: targets.length, removedFromCount });
+  }
+
   const mediaMatch = /^\/api\/admin\/media\/([^/]+)$/.exec(p);
   if (mediaMatch) {
     const db = dbModule.load();
@@ -2644,5 +2719,5 @@ async function handleApi(req, res, url) {
   }
 }
 
-module.exports = { handleApi, HttpError, UPLOAD_DIR, MAX_UPLOAD_JSON, analyticsSummary, sanitizeBackup, ipHash };
+module.exports = { handleApi, HttpError, UPLOAD_DIR, MAX_UPLOAD_JSON, analyticsSummary, sanitizeBackup, ipHash, reorderMediaList };
 
