@@ -441,12 +441,10 @@
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  // 8. EDITORIAL CURTAIN PRELOADER (00 -> 100%)
+  // 8. BOURKE-INSPIRED BOX-APERTURE PRELOADER
   function initPreloader() {
     const preloader = document.getElementById('kmPreloader');
     const counterEl = document.getElementById('kmPreCounter');
-    const barEl = document.getElementById('kmPreBar');
-    const statusEl = document.getElementById('kmPreStatus');
 
     const cleanupImmediately = () => {
       document.documentElement.classList.remove('is-preloading');
@@ -462,10 +460,10 @@
 
     let seenBefore = false;
     try { seenBefore = sessionStorage.getItem('km-seen-intro') === '1'; } catch {}
-    const duration = seenBefore ? 780 : 1450;
+    const countDuration = seenBefore ? 650 : 1100;
     const start = performance.now();
     let fontsReady = false;
-    let finished = false;
+    let opened = false;
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => { fontsReady = true; }).catch(() => { fontsReady = true; });
@@ -473,48 +471,44 @@
       fontsReady = true;
     }
 
-    const finishPreloader = () => {
-      if (finished) return;
-      finished = true;
+    const startApertureSequence = () => {
+      if (opened) return;
+      opened = true;
       try { sessionStorage.setItem('km-seen-intro', '1'); } catch {}
-      if (counterEl) counterEl.textContent = '100';
-      if (barEl) barEl.style.transform = 'scaleX(1)';
-      if (statusEl) statusEl.textContent = 'ENTERING STUDIO';
-      preloader.classList.add('is-complete');
-      setTimeout(() => {
+      if (counterEl) counterEl.textContent = '100%';
+
+      // Stage 2: Open box around live portfolio inside the #8E664C frame
+      preloader.classList.add('is-aperture');
+      document.querySelectorAll('.hero [data-reveal]').forEach((el) => el.classList.add('is-in'));
+      requestAnimationFrame(() => {
         document.documentElement.classList.remove('is-preloading');
-        document.querySelectorAll('.hero [data-reveal]').forEach((el) => el.classList.add('is-in'));
-        preloader.classList.add('is-leaving');
-      }, 240);
+      });
+
+      // Stage 3: Expand box cleanly to full viewport
+      setTimeout(() => {
+        preloader.classList.add('is-open');
+      }, seenBefore ? 360 : 540);
+
       setTimeout(() => {
         preloader.hidden = true;
-      }, 1150);
+      }, seenBefore ? 1080 : 1280);
     };
 
-    const safetyTimer = setTimeout(finishPreloader, 3000);
+    const safetyTimer = setTimeout(startApertureSequence, 2800);
 
     const tick = (now) => {
-      if (finished) return;
+      if (opened) return;
       const elapsed = now - start;
-      const raw = Math.min(1, elapsed / duration);
-      // Smooth ease-out curve while holding around 96% briefly if fonts still loading (< 400ms max)
+      const raw = Math.min(1, elapsed / countDuration);
       let eased = 1 - Math.pow(1 - raw, 3);
-      if (raw >= 1 && !fontsReady && elapsed < duration + 350) {
-        eased = 0.97;
+      if (raw >= 1 && !fontsReady && elapsed < countDuration + 300) {
+        eased = 0.98;
       }
       const pct = Math.min(100, Math.round(eased * 100));
-      if (counterEl) counterEl.textContent = String(pct).padStart(2, '0');
-      if (barEl) barEl.style.transform = `scaleX(${Math.max(0.02, eased).toFixed(4)})`;
-      if (statusEl) {
-        statusEl.textContent = pct < 45
-          ? 'INITIALIZING VISUAL SYSTEM'
-          : pct < 88
-            ? 'CURATING PORTFOLIO'
-            : 'ENTERING STUDIO';
-      }
-      if (pct >= 100 && (fontsReady || elapsed >= duration + 350)) {
+      if (counterEl) counterEl.textContent = `${String(pct).padStart(2, '0')}%`;
+      if (pct >= 100 && (fontsReady || elapsed >= countDuration + 300)) {
         clearTimeout(safetyTimer);
-        finishPreloader();
+        startApertureSequence();
         return;
       }
       requestAnimationFrame(tick);
