@@ -441,5 +441,90 @@
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+  // 8. EDITORIAL CURTAIN PRELOADER (00 -> 100%)
+  function initPreloader() {
+    const preloader = document.getElementById('kmPreloader');
+    const counterEl = document.getElementById('kmPreCounter');
+    const barEl = document.getElementById('kmPreBar');
+    const statusEl = document.getElementById('kmPreStatus');
+
+    const cleanupImmediately = () => {
+      document.documentElement.classList.remove('is-preloading');
+      if (preloader) preloader.hidden = true;
+    };
+
+    if (!preloader || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cleanupImmediately();
+      return;
+    }
+
+    let seenBefore = false;
+    try { seenBefore = sessionStorage.getItem('km-seen-intro') === '1'; } catch {}
+    const duration = seenBefore ? 780 : 1450;
+    const start = performance.now();
+    let fontsReady = false;
+    let finished = false;
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { fontsReady = true; }).catch(() => { fontsReady = true; });
+    } else {
+      fontsReady = true;
+    }
+
+    const finishPreloader = () => {
+      if (finished) return;
+      finished = true;
+      try { sessionStorage.setItem('km-seen-intro', '1'); } catch {}
+      if (counterEl) counterEl.textContent = '100';
+      if (barEl) barEl.style.transform = 'scaleX(1)';
+      if (statusEl) statusEl.textContent = 'ENTERING STUDIO';
+      preloader.classList.add('is-complete');
+      setTimeout(() => {
+        document.documentElement.classList.remove('is-preloading');
+        document.querySelectorAll('.hero [data-reveal]').forEach((el) => el.classList.add('is-in'));
+        preloader.classList.add('is-leaving');
+      }, 240);
+      setTimeout(() => {
+        preloader.hidden = true;
+      }, 1150);
+    };
+
+    const safetyTimer = setTimeout(finishPreloader, 3000);
+
+    const tick = (now) => {
+      if (finished) return;
+      const elapsed = now - start;
+      const raw = Math.min(1, elapsed / duration);
+      // Smooth ease-out curve while holding around 96% briefly if fonts still loading (< 400ms max)
+      let eased = 1 - Math.pow(1 - raw, 3);
+      if (raw >= 1 && !fontsReady && elapsed < duration + 350) {
+        eased = 0.97;
+      }
+      const pct = Math.min(100, Math.round(eased * 100));
+      if (counterEl) counterEl.textContent = String(pct).padStart(2, '0');
+      if (barEl) barEl.style.transform = `scaleX(${Math.max(0.02, eased).toFixed(4)})`;
+      if (statusEl) {
+        statusEl.textContent = pct < 45
+          ? 'INITIALIZING VISUAL SYSTEM'
+          : pct < 88
+            ? 'CURATING PORTFOLIO'
+            : 'ENTERING STUDIO';
+      }
+      if (pct >= 100 && (fontsReady || elapsed >= duration + 350)) {
+        clearTimeout(safetyTimer);
+        finishPreloader();
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+
+    requestAnimationFrame(tick);
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) cleanupImmediately();
+    });
+  }
+  initPreloader();
+
   console.log('Kuldeep Malviya Portfolio Engine Initialized Successfully.');
 })();
