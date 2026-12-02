@@ -12,7 +12,7 @@
   const FALLBACK_IMAGE =
     'data:image/svg+xml;charset=utf-8,' +
     encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B171B"/><stop offset="1" stop-color="#162A2C"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><g fill="none" stroke="#C9FF20" stroke-opacity=".35"><rect x="60" y="60" width="1080" height="680"/><path d="M60 200h1080M60 600h1080"/></g><text x="600" y="420" text-anchor="middle" font-family="Manrope, Arial" font-size="64" font-weight="800" fill="#F4F7F3" opacity=".85">KM</text></svg>`
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#1B1410"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><g fill="none" stroke="#8E664C" stroke-opacity=".35"><rect x="60" y="60" width="1080" height="680"/><path d="M60 200h1080M60 600h1080"/></g><text x="600" y="420" text-anchor="middle" font-family="Manrope, Arial" font-size="64" font-weight="800" fill="#F7F3F0" opacity=".85">KM</text></svg>`
     );
 
   const STAR =

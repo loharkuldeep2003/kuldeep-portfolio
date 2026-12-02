@@ -10,7 +10,7 @@
   const FALLBACK_IMAGE =
     'data:image/svg+xml;charset=utf-8,' +
     encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B171B"/><stop offset="1" stop-color="#162A2C"/></linearGradient></defs><rect width="1400" height="1000" fill="url(#g)"/><g fill="none" stroke="#C9FF20" stroke-opacity=".28"><rect x="70" y="70" width="1260" height="860"/><path d="M70 250h1260M70 760h1260"/></g><text x="700" y="540" text-anchor="middle" font-family="Manrope, Arial" font-size="72" font-weight="800" fill="#F4F7F3" opacity=".85">KM</text></svg>`
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#1B1410"/></linearGradient></defs><rect width="1400" height="1000" fill="url(#g)"/><g fill="none" stroke="#8E664C" stroke-opacity=".28"><rect x="70" y="70" width="1260" height="860"/><path d="M70 250h1260M70 760h1260"/></g><text x="700" y="540" text-anchor="middle" font-family="Manrope, Arial" font-size="72" font-weight="800" fill="#F7F3F0" opacity=".85">KM</text></svg>`
     );
 
   const ARROW =

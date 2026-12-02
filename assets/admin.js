@@ -1254,7 +1254,7 @@
     return d;
   }
 
-  function buildSparkSvg(values, color = '#D8AA80', idSuffix = 's1') {
+  function buildSparkSvg(values, color = '#C49678', idSuffix = 's1') {
     const raw = Array.isArray(values) && values.length ? values : [0, 0, 0, 0];
     const series = raw.length === 1 ? [0, raw[0]] : raw.slice(-14);
     const w = 84;
@@ -1330,16 +1330,16 @@
       html: `<svg class="wa-chart-svg" viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="none">
         <defs>
           <linearGradient id="waAreaViews" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9C6F52" stop-opacity="0.28"/><stop offset="100%" stop-color="#9C6F52" stop-opacity="0.01"/></linearGradient>
-          <linearGradient id="waAreaVisitors" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D8AA80" stop-opacity="0.26"/><stop offset="100%" stop-color="#D8AA80" stop-opacity="0.01"/></linearGradient>
+          <linearGradient id="waAreaVisitors" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C49678" stop-opacity="0.26"/><stop offset="100%" stop-color="#C49678" stop-opacity="0.01"/></linearGradient>
         </defs>
         ${yGrid}
         ${xLabels}
         <path d="${viewArea}" fill="url(#waAreaViews)"/>
         <path d="${viewLine}" fill="none" stroke="#9C6F52" stroke-width="2.4" stroke-linecap="round"/>
         <path d="${visArea}" fill="url(#waAreaVisitors)"/>
-        <path d="${visLine}" fill="none" stroke="#D8AA80" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="${visLine}" fill="none" stroke="#C49678" stroke-width="2.4" stroke-linecap="round"/>
         <circle cx="${lastView.x.toFixed(1)}" cy="${lastView.y.toFixed(1)}" r="4" fill="#9C6F52"/>
-        <circle cx="${lastVis.x.toFixed(1)}" cy="${lastVis.y.toFixed(1)}" r="4" fill="#D8AA80"/>
+        <circle cx="${lastVis.x.toFixed(1)}" cy="${lastVis.y.toFixed(1)}" r="4" fill="#C49678"/>
         ${hoverCols}
       </svg>`
     });
@@ -1351,7 +1351,7 @@
         tooltip.hidden = false;
         tooltip.replaceChildren(
           h('strong', { text: d.dateKey || d.label }),
-          h('span', { style: 'color:#D8AA80', text: `Visitors: ${formatCompactNumber(d.visitors)}` }),
+          h('span', { style: 'color:#C49678', text: `Visitors: ${formatCompactNumber(d.visitors)}` }),
           h('span', { style: 'color:#9C6F52', text: `Page Views: ${formatCompactNumber(d.pageViews)}` }),
           h('span', { style: 'color:#A5B1AD', text: `Clicks: ${formatCompactNumber(d.clicks || 0)}` })
         );
@@ -1365,7 +1365,7 @@
   function buildSourcesDonut(sources) {
     const items = (sources && sources.items) || [];
     const total = (sources && sources.total) || 0;
-    const colors = ['#D8AA80', '#9C6F52', '#6D4E3A', '#E8D0B8', '#6B7A77', '#3E4B48', '#2A3432'];
+    const colors = ['#C49678', '#9C6F52', '#8E664C', '#E8D0B8', '#6B7A77', '#3E4B48', '#2A3432'];
     const radius = 64;
     const circ = 2 * Math.PI * radius;
     let offset = 0;
@@ -1527,9 +1527,9 @@
     };
 
     const rowOne = h('section', { class: 'wa-kpi-grid', 'aria-label': 'Primary metrics' },
-      kpiCard('Total Visitors', 'visitors', report.kpis.visitors, '#D8AA80', 'vis', report.kpis.visitors.previous),
+      kpiCard('Total Visitors', 'visitors', report.kpis.visitors, '#C49678', 'vis', report.kpis.visitors.previous),
       kpiCard('Page Views', 'layers', report.kpis.pageViews, '#9C6F52', 'views', report.kpis.pageViews.previous),
-      kpiCard('Total Clicks', 'cursor', report.kpis.clicks, '#D8AA80', 'clicks', report.kpis.clicks.previous),
+      kpiCard('Total Clicks', 'cursor', report.kpis.clicks, '#C49678', 'clicks', report.kpis.clicks.previous),
       h('article', { class: 'wa-card wa-kpi-card' },
         h('div', { class: 'wa-kpi-top' },
           h('span', { class: 'wa-kpi-icon' }, waSvgIcon('bolt')),
@@ -1554,7 +1554,7 @@
           h('p', { class: 'wa-card-sub', text: 'Website visitors and page views over the selected period.' })
         ),
         h('div', { class: 'wa-legend' },
-          h('span', {}, h('i', { style: 'background:#D8AA80' }), 'Visitors'),
+          h('span', {}, h('i', { style: 'background:#C49678' }), 'Visitors'),
           h('span', {}, h('i', { style: 'background:#9C6F52' }), 'Page Views')
         )
       ),
@@ -1657,7 +1657,7 @@
           h('span', { class: 'wa-conv-label', text: `Total Inquiries (${report.conversions.contactIntentClicks || 0} intent clicks)` })
         )
       ),
-      buildSparkSvg(report.conversions.spark, '#D8AA80', 'conv')
+      buildSparkSvg(report.conversions.spark, '#C49678', 'conv')
     );
 
     const keyMetricsCard = h('section', { class: 'wa-card' },
@@ -2260,7 +2260,7 @@
       h('div', { class: 'pd-breadcrumb' },
         h('button', { type: 'button', text: '← Projects', onclick: () => { state.projectDetailId = null; state.projectId = null; renderTab(); } }),
         h('span', { text: '>' }),
-        h('strong', { style: 'color:#D8AA80', text: 'Project Details' })
+        h('strong', { style: 'color:#C49678', text: 'Project Details' })
       ),
       h('div', { class: 'pd-header' },
         h('div', {}, h('h2', { text: 'Project Details' }), h('p', { text: 'View and manage complete information about this project.' })),
@@ -2836,7 +2836,7 @@
       h('div', { class: 'pd-breadcrumb' },
         h('button', { type: 'button', text: '← Projects', onclick: () => { if (!confirmProjectExit()) return; state.projectDirty = false; state.projectId = null; renderTab(); } }),
         h('span', { text: '>' }),
-        h('strong', { style: 'color:#D8AA80', text: isNew ? 'New Project' : 'Edit Project' }),
+        h('strong', { style: 'color:#C49678', text: isNew ? 'New Project' : 'Edit Project' }),
         h('span', { style: 'margin-left:auto', text: '' }),
         switcherSelect
       ),
@@ -5322,7 +5322,7 @@
       h('div', { class: 'activity-panel-heading' }, h('h3', { text: 'Activity overview' }), h('span', { class: 'activity-range-label', text: 'Last 30 days' })), chart
     );
 
-    const donutColors = ['#D8AA80', '#9C6F52', '#6D4E3A', '#E8D0B8', '#8D7B6E', '#57463B'];
+    const donutColors = ['#C49678', '#9C6F52', '#8E664C', '#E8D0B8', '#8D7B6E', '#57463B'];
     const categories = ['Projects', 'Media', 'Security', 'Feedback', 'Website', 'System'];
     const donutTotal = categories.reduce((sum, category) => sum + categoryCount(category), 0);
     let angle = 0;
