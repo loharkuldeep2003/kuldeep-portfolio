@@ -128,8 +128,15 @@
       if (comment.reply) card.append(el('p', { class: 'image-comment-reply' }, el('strong', { text: 'Kuldeep replied: ' }), comment.reply));
       return card;
     })) : el('p', { class: 'reviews-empty', text: 'No approved image comments for this project yet.' });
-    container.append(section('Comments on the artwork', cards),
-      el('a', { class: 'btn btn-primary', href: `/reviews?project=${encodeURIComponent(project.slug)}#imageCommentsTitle` }, 'Comment on a project image', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' })));
+    container.append(
+      el('section', { class: 'case-comments-section', id: 'artwork-comments' },
+        el('h2', { text: 'Comments on the artwork' }),
+        cards,
+        el('div', { class: 'case-comments-actions' },
+          el('a', { class: 'btn btn-primary', href: `/reviews?project=${encodeURIComponent(project.slug)}#imageCommentsTitle` }, 'Comment on a project image', el('span', { class: 'arr', 'aria-hidden': 'true', text: '↗' }))
+        )
+      )
+    );
   }
 
   function buildReviewForm(project) {
