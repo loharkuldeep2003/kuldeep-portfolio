@@ -338,6 +338,231 @@
     return node;
   }
 
+  function adminAssetPath(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^(?:https?:|data:|blob:|\/)/i.test(raw)) return raw;
+    return `/${raw}`;
+  }
+
+  const nativeSelectValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+  function closeAllCustomSelects(exceptMenu = null) {
+    document.querySelectorAll('.km-cselect-menu').forEach((menu) => {
+      if (menu !== exceptMenu) menu.hidden = true;
+    });
+    document.querySelectorAll('.km-cselect-trigger[aria-expanded="true"]').forEach((trigger) => {
+      if (!exceptMenu || trigger.dataset.menuId !== exceptMenu.id) {
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  let customSelectGlobalBound = false;
+  function bindCustomSelectGlobals() {
+    if (customSelectGlobalBound) return;
+    customSelectGlobalBound = true;
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.km-cselect') && !e.target.closest('.km-cselect-menu')) {
+        closeAllCustomSelects();
+      }
+    });
+    window.addEventListener('resize', () => closeAllCustomSelects(), { passive: true });
+    window.addEventListener('scroll', (e) => {
+      const target = e.target;
+      if (target && target.classList && target.classList.contains('km-cselect-menu')) return;
+      if (target && target.closest && target.closest('.km-cselect-menu')) return;
+      closeAllCustomSelects();
+    }, { capture: true, passive: true });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllCustomSelects();
+    });
+  }
+
+  let customSelectUid = 0;
+  function enhanceSelect(nativeSelect) {
+    if (!nativeSelect || nativeSelect.dataset.kmEnhanced === '1') return;
+    const parent = nativeSelect.parentNode;
+    if (!parent) return;
+
+    bindCustomSelectGlobals();
+    nativeSelect.dataset.kmEnhanced = '1';
+
+    const isCompact = nativeSelect.classList.contains('prj-page-size-select')
+      || nativeSelect.getAttribute('aria-label') === 'Switch project'
+      || /font-size:\s*12px/i.test(nativeSelect.getAttribute('style') || '');
+    const isPageSize = nativeSelect.classList.contains('prj-page-size-select');
+
+    const wrap = h('div', {
+      class: `km-cselect${isCompact ? ' is-compact' : ''}${isPageSize ? ' is-page-size' : ''}`
+    });
+    if (nativeSelect.style.width) wrap.style.width = nativeSelect.style.width;
+    if (nativeSelect.style.minWidth) wrap.style.minWidth = nativeSelect.style.minWidth;
+    if (nativeSelect.style.marginBottom) wrap.style.marginBottom = nativeSelect.style.marginBottom;
+
+    nativeSelect.classList.add('km-cselect-native');
+    nativeSelect.tabIndex = -1;
+    nativeSelect.setAttribute('aria-hidden', 'true');
+
+    parent.insertBefore(wrap, nativeSelect);
+    wrap.append(nativeSelect);
+
+    const uid = `km-cs-${++customSelectUid}`;
+    const labelSpan = h('span', { class: 'km-cselect-label' });
+    const trigger = h('button', {
+      type: 'button',
+      class: 'km-cselect-trigger',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': 'false',
+      'aria-controls': uid,
+      'aria-label': nativeSelect.getAttribute('aria-label') || nativeSelect.name || 'Select option'
+    }, labelSpan, h('span', {
+      class: 'km-cselect-caret',
+      'aria-hidden': 'true',
+      html: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    }));
+    trigger.dataset.menuId = uid;
+
+    const menu = h('div', { class: 'km-cselect-menu', id: uid, role: 'listbox', hidden: true });
+
+    const syncTrigger = () => {
+      const selected = nativeSelect.options[nativeSelect.selectedIndex] || nativeSelect.options[0];
+      const text = selected ? selected.textContent : 'Select…';
+      labelSpan.textContent = text;
+      labelSpan.classList.toggle('is-placeholder', !selected || selected.value === '');
+      trigger.disabled = Boolean(nativeSelect.disabled);
+    };
+
+    const rebuildMenu = () => {
+      menu.textContent = '';
+      Array.from(nativeSelect.options).forEach((opt, idx) => {
+        const isSelected = idx === nativeSelect.selectedIndex;
+        const item = h('button', {
+          type: 'button',
+          role: 'option',
+          class: `km-cselect-option${isSelected ? ' is-selected' : ''}`,
+          'aria-selected': String(isSelected),
+          onclick: (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (opt.disabled) return;
+            const changed = nativeSelect.selectedIndex !== idx;
+            nativeSelect.selectedIndex = idx;
+            syncTrigger();
+            closeAllCustomSelects();
+            trigger.focus();
+            if (changed) {
+              nativeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+        },
+        h('span', { text: opt.textContent }),
+        isSelected ? h('span', { class: 'km-cselect-option-check', 'aria-hidden': 'true', text: '✓' }) : null);
+        item.disabled = Boolean(opt.disabled);
+        menu.append(item);
+      });
+    };
+
+    const positionMenu = () => {
+      if (menu.hidden) return;
+      const rect = trigger.getBoundingClientRect();
+      const margin = 10;
+      const width = Math.max(rect.width, 170);
+      menu.style.width = `${Math.round(Math.min(width, window.innerWidth - margin * 2))}px`;
+      menu.style.maxWidth = `${Math.round(window.innerWidth - margin * 2)}px`;
+      const menuHeight = Math.min(menu.scrollHeight || 220, 300);
+      const spaceBelow = window.innerHeight - rect.bottom - margin;
+      const spaceAbove = rect.top - margin;
+      let top = rect.bottom + 6;
+      if (spaceBelow < Math.min(menuHeight, 180) && spaceAbove > spaceBelow) {
+        top = Math.max(margin, rect.top - Math.min(menuHeight, spaceAbove) - 6);
+      }
+      const left = Math.max(margin, Math.min(rect.left, window.innerWidth - Math.min(width, window.innerWidth - margin * 2) - margin));
+      menu.style.top = `${Math.round(top)}px`;
+      menu.style.left = `${Math.round(left)}px`;
+    };
+
+    const openMenu = () => {
+      closeAllCustomSelects(menu);
+      rebuildMenu();
+      document.body.append(menu);
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      positionMenu();
+      const activeOpt = menu.querySelector('.is-selected');
+      if (activeOpt && activeOpt.scrollIntoView) activeOpt.scrollIntoView({ block: 'nearest' });
+    };
+
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (trigger.disabled) return;
+      if (menu.hidden) openMenu();
+      else {
+        closeAllCustomSelects();
+      }
+    });
+
+    trigger.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (menu.hidden) {
+          openMenu();
+          const firstFocus = menu.querySelector('.is-selected, .km-cselect-option:not(:disabled)');
+          if (firstFocus) firstFocus.focus();
+        }
+      }
+    });
+
+    menu.addEventListener('keydown', (e) => {
+      const opts = Array.from(menu.querySelectorAll('.km-cselect-option:not(:disabled)'));
+      const curIdx = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = opts[(curIdx + 1) % opts.length];
+        if (next) next.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = opts[(curIdx - 1 + opts.length) % opts.length];
+        if (prev) prev.focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAllCustomSelects();
+        trigger.focus();
+      }
+    });
+
+    if (nativeSelectValueDesc) {
+      Object.defineProperty(nativeSelect, 'value', {
+        configurable: true,
+        get() { return nativeSelectValueDesc.get.call(this); },
+        set(val) {
+          nativeSelectValueDesc.set.call(this, val);
+          syncTrigger();
+          if (!menu.hidden) rebuildMenu();
+        }
+      });
+    }
+
+    nativeSelect.addEventListener('change', syncTrigger);
+    const optObserver = new MutationObserver(() => {
+      syncTrigger();
+      if (!menu.hidden) {
+        rebuildMenu();
+        positionMenu();
+      }
+    });
+    optObserver.observe(nativeSelect, { childList: true, attributes: true, subtree: true });
+
+    wrap.append(trigger);
+    syncTrigger();
+  }
+
+  function enhanceSelectsIn(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('select.a-select:not([data-km-enhanced="1"])').forEach(enhanceSelect);
+  }
+
   function field(labelText, control, hint, required) {
     return h('div', { class: 'a-field' },
       h('label', {}, document.createTextNode(required ? `${labelText} *` : labelText), control),
@@ -924,8 +1149,24 @@
     return !state.projectDirty || confirmAction('You have unsaved project changes. Discard them and leave this editor?');
   }
 
+  let selectAutoObserver = null;
+  function ensureSelectAutoObserver() {
+    if (selectAutoObserver || !dashContent) return;
+    selectAutoObserver = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.matches && node.matches('select.a-select')) enhanceSelect(node);
+          else enhanceSelectsIn(node);
+        }
+      }
+    });
+    selectAutoObserver.observe(dashContent, { childList: true, subtree: true });
+  }
+
   function renderTab() {
-    document.querySelectorAll('.prj-menu-pop.is-floating, .media-modal-backdrop').forEach((node) => node.remove());
+    document.querySelectorAll('.prj-menu-pop.is-floating, .media-modal-backdrop, .km-cselect-menu').forEach((node) => node.remove());
+    ensureSelectAutoObserver();
     const tab = TABS.find((item) => item.id === state.tab) || TABS[0];
     try { localStorage.setItem('km-admin-tab', tab.id); } catch {}
     dashView.dataset.activeTab = tab.id;
@@ -951,6 +1192,7 @@
       activity: renderActivity
     };
     (map[tab.id] || renderOverview)();
+    enhanceSelectsIn(dashContent);
   }
 
   /* ------------------------------- analytics (overview) ------------------------------- */
@@ -1246,7 +1488,11 @@
             }
           }))
         ),
-        h('a', { class: 'a-btn a-btn-sm', href: `/api/admin/analytics/export?${exportQs.toString()}`, download: `km-analytics-${report.from}.csv`, text: 'Export CSV ↓' })
+        h('a', {
+          class: 'a-btn a-btn-sm wa-export-btn',
+          href: `/api/admin/analytics/export?${exportQs.toString()}`,
+          download: `km-analytics-${report.from}.csv`
+        }, h('span', { text: 'Export CSV' }), h('span', { class: 'wa-export-arrow', 'aria-hidden': 'true', text: '↓' }))
       )
     );
 
@@ -3048,6 +3294,8 @@
     { label: 'Custom path / URL', value: 'custom' }
   ];
 
+  let draggedToolId = null;
+
   function renderToolsTab() {
     const tools = (state.data.tools || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
     const editing = state.toolId ? tools.find((t) => t.id === state.toolId) : null;
@@ -3057,12 +3305,15 @@
         h('div', { class: 'a-card-head' },
           h('div', {},
             h('h2', { text: 'Creative Toolkit' }),
-            h('p', { text: 'Manage the software tools, skills and technologies displayed on the homepage (“The creative toolkit”). Add new tools, edit names or icons, and reorder them.' })
+            h('p', { text: 'Manage the software tools, skills and technologies displayed on the homepage (“The creative toolkit”). Drag rows to reorder, or edit names and icons.' })
           ),
           h('button', { class: 'a-btn primary', type: 'button', text: '+ Add tool', onclick: () => { state.toolId = 'new'; renderTab(); } })
         ),
         tools.length
-          ? h('div', { class: 'a-list' }, ...tools.map((tool, index) => toolRow(tool, index, tools.length)))
+          ? h('div', {},
+              h('p', { class: 'tool-list-hint', text: 'Tip: Drag any tool card using the ⋮⋮ handle to update its display order.' }),
+              h('div', { class: 'a-list' }, ...tools.map((tool, index) => toolRow(tool, index)))
+            )
           : h('p', { class: 'a-empty', text: 'No tools in your toolkit yet. Click “+ Add tool” to create one.' })
       )
     );
@@ -3072,31 +3323,71 @@
     }
   }
 
-  function toolRow(tool, index, total) {
+  function toolRow(tool, index) {
     const isSelected = state.toolId === tool.id;
-    const cleanIcon = tool.icon && tool.icon.startsWith('/') ? tool.icon.slice(1) : tool.icon;
-    const iconPreview = cleanIcon
-      ? h('img', { src: cleanIcon, alt: tool.name, style: 'width: 36px; height: 36px; border-radius: 8px; object-fit: contain; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); padding: 2px; flex: none;' })
-      : h('span', { class: 'tool-glyph', style: 'width: 36px; height: 36px; flex: none;', text: (tool.name || '').slice(0, 2).toUpperCase() });
+    const iconUrl = adminAssetPath(tool.icon);
+    const makeGlyph = () => h('span', { class: 'tool-glyph', text: (tool.name || '').slice(0, 2).toUpperCase() || 'TL' });
 
-    return h('div', { class: `a-row${isSelected ? ' is-selected' : ''}` },
-      iconPreview,
-      h('div', { class: 'a-row-main' },
-        h('div', { class: 'a-row-title', text: tool.name }),
-        h('div', { class: 'a-row-meta', text: `Tag: ${tool.category || 'TOOL'} · Order: #${tool.order || (index + 1)} · ${tool.icon || 'No icon'}` })
-      ),
+    let iconPreview;
+    if (iconUrl) {
+      const img = h('img', { src: iconUrl, alt: tool.name || 'Tool icon', loading: 'lazy' });
+      const box = h('span', { class: 'tool-icon-box' }, img);
+      img.addEventListener('error', () => {
+        box.replaceWith(makeGlyph());
+      }, { once: true });
+      iconPreview = box;
+    } else {
+      iconPreview = makeGlyph();
+    }
+
+    const row = h('div', {
+      class: `a-row tool-row${isSelected ? ' is-selected' : ''}`,
+      draggable: 'true',
+      'data-tool-id': tool.id
+    },
+    h('span', { class: 'tool-drag-handle', title: 'Drag to reorder', 'aria-label': `Drag to reorder ${tool.name}`, text: '⋮⋮' }),
+    iconPreview,
+    h('div', { class: 'a-row-main' },
+      h('div', { class: 'a-row-title', text: tool.name }),
+      h('div', { class: 'a-row-meta', text: `Order #${tool.order || (index + 1)} · ${tool.icon || 'Monogram badge'}` })
+    ),
+    h('div', { class: 'a-row-actions' },
       chip(tool.category || 'TOOL', 'approved'),
-      h('div', { class: 'a-row-actions' },
-        index > 0
-          ? h('button', { class: 'a-btn a-btn-sm', type: 'button', title: 'Move Up', text: '↑', onclick: () => moveTool(tool.id, -1) })
-          : null,
-        index < total - 1
-          ? h('button', { class: 'a-btn a-btn-sm', type: 'button', title: 'Move Down', text: '↓', onclick: () => moveTool(tool.id, 1) })
-          : null,
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Edit', onclick: () => { state.toolId = tool.id; renderTab(); } }),
-        h('button', { class: 'a-btn a-btn-sm danger', type: 'button', text: 'Delete', onclick: () => deleteTool(tool) })
-      )
-    );
+      h('button', { class: 'a-btn a-btn-sm', type: 'button', text: 'Edit', onclick: () => { state.toolId = tool.id; renderTab(); } }),
+      h('button', { class: 'a-btn a-btn-sm danger', type: 'button', text: 'Delete', onclick: () => deleteTool(tool) })
+    ));
+
+    row.addEventListener('dragstart', (e) => {
+      draggedToolId = tool.id;
+      row.classList.add('is-dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(tool.id));
+      }
+    });
+    row.addEventListener('dragover', (e) => {
+      if (!draggedToolId || draggedToolId === tool.id) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      row.classList.add('is-drop-target');
+    });
+    row.addEventListener('dragleave', () => {
+      row.classList.remove('is-drop-target');
+    });
+    row.addEventListener('drop', (e) => {
+      e.preventDefault();
+      row.classList.remove('is-drop-target');
+      const sourceId = draggedToolId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+      draggedToolId = null;
+      if (!sourceId || sourceId === tool.id) return;
+      reorderToolsById(sourceId, tool.id);
+    });
+    row.addEventListener('dragend', () => {
+      draggedToolId = null;
+      document.querySelectorAll('.tool-row').forEach((node) => node.classList.remove('is-dragging', 'is-drop-target'));
+    });
+
+    return row;
   }
 
   function toolEditor(tool, totalTools) {
@@ -3190,19 +3481,17 @@
     }
   }
 
-  async function moveTool(id, direction) {
+  async function reorderToolsById(sourceId, targetId) {
     const list = (state.data.tools || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
-    const idx = list.findIndex((t) => t.id === id);
-    if (idx === -1) return;
-    const targetIdx = idx + direction;
-    if (targetIdx < 0 || targetIdx >= list.length) return;
-    const temp = list[idx];
-    list[idx] = list[targetIdx];
-    list[targetIdx] = temp;
+    const fromIdx = list.findIndex((t) => String(t.id) === String(sourceId));
+    const toIdx = list.findIndex((t) => String(t.id) === String(targetId));
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
     const ids = list.map((t) => t.id);
     try {
       await api('/api/admin/tools/reorder', { method: 'POST', body: JSON.stringify({ ids }) });
-      toast('Tools reordered.');
+      toast('Tools order updated.');
       await loadData();
       renderTab();
     } catch (err) {
@@ -4260,17 +4549,113 @@
     ));
   }
 
-  function revisionCard(revision) {
-    const card = h('article', { class: 'review-admin revision-card' });
-    const header = h('div', { class: 'review-admin-head' }, h('div', {}, h('strong', { text: revision.label || revision.entityId }), ' ', chip(revision.type, 'approved')), h('span', { class: 'review-admin-meta', text: `${formatDate(revision.createdAt)} · ${revision.actor}` }));
-    card.append(header);
+  function buildRevisionActionMenu(revision) {
+    const isOpenDiff = state.expandedRevisionId === revision.id;
+    const wrap = h('div', { class: 'prj-menu-wrap' });
+    const btn = h('button', {
+      class: 'revision-edit-btn prj-menu-btn',
+      type: 'button',
+      'aria-label': `Edit revision actions for ${revision.label || revision.entityId}`,
+      'aria-expanded': 'false'
+    }, h('span', { text: 'Edit' }), h('span', { 'aria-hidden': 'true', text: '▾' }));
+    const pop = h('div', { class: 'prj-menu-pop', hidden: true });
+    const close = () => {
+      pop.hidden = true;
+      pop.classList.remove('is-floating');
+      btn.setAttribute('aria-expanded', 'false');
+      if (pop.parentElement === document.body) wrap.append(pop);
+    };
+    const positionFloatingPop = () => {
+      if (pop.hidden) return;
+      const rect = btn.getBoundingClientRect();
+      const popRect = pop.getBoundingClientRect();
+      const margin = 12;
+      let top = rect.bottom + 6;
+      if (top + popRect.height > window.innerHeight - margin) {
+        top = Math.max(margin, rect.top - popRect.height - 6);
+      }
+      const left = Math.max(margin, Math.min(window.innerWidth - popRect.width - margin, rect.right - popRect.width));
+      pop.style.top = `${Math.round(top)}px`;
+      pop.style.left = `${Math.round(left)}px`;
+    };
+
+    const items = [];
+    if (revision.before || revision.after) {
+      items.push(h('button', {
+        type: 'button',
+        text: isOpenDiff ? 'Hide details' : (revision.before ? 'Compare changes' : 'Inspect snapshot'),
+        onclick: () => {
+          close();
+          state.expandedRevisionId = isOpenDiff ? null : revision.id;
+          renderTab();
+        }
+      }));
+    }
     if (revision.before) {
-      card.append(h('div', { class: 'a-actions' },
-        h('button', { class: 'a-btn a-btn-sm', type: 'button', text: state.expandedRevisionId === revision.id ? 'Hide comparison' : 'Compare', onclick: () => { state.expandedRevisionId = state.expandedRevisionId === revision.id ? null : revision.id; renderTab(); } }),
-        h('button', { class: 'a-btn a-btn-sm danger', type: 'button', text: 'Restore this version', onclick: () => restoreRevision(revision) })
-      ));
-      if (state.expandedRevisionId === revision.id) card.append(renderRevisionDiff(revision));
-    } else card.append(h('p', { class: 'a-row-meta', text: 'This is the original creation snapshot; it has no earlier version to restore.' }));
+      items.push(h('button', {
+        class: 'is-danger',
+        type: 'button',
+        text: 'Restore this version',
+        onclick: () => { close(); restoreRevision(revision); }
+      }));
+    }
+    pop.append(...items);
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = pop.hidden;
+      document.querySelectorAll('.prj-menu-pop').forEach((other) => {
+        if (other !== pop) {
+          other.hidden = true;
+          other.classList.remove('is-floating');
+        }
+      });
+      document.querySelectorAll('.prj-menu-btn[aria-expanded="true"]').forEach((otherBtn) => {
+        if (otherBtn !== btn) otherBtn.setAttribute('aria-expanded', 'false');
+      });
+      if (willOpen) {
+        document.body.append(pop);
+        pop.classList.add('is-floating');
+        pop.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        positionFloatingPop();
+      } else {
+        close();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!pop.hidden && !wrap.contains(e.target) && !pop.contains(e.target)) close();
+    });
+    window.addEventListener('resize', close, { passive: true });
+    window.addEventListener('scroll', (e) => {
+      if (!pop.hidden && e.target !== pop && !pop.contains(e.target)) close();
+    }, { capture: true, passive: true });
+
+    wrap.append(btn, pop);
+    return wrap;
+  }
+
+  function revisionCard(revision) {
+    const card = h('article', { class: 'revision-card' });
+    const header = h('div', { class: 'revision-card-head' },
+      h('div', { class: 'revision-card-info' },
+        h('div', { class: 'revision-card-title-row' },
+          h('strong', { text: revision.label || revision.entityId }),
+          chip(revision.type, 'approved')
+        ),
+        h('span', { class: 'revision-card-meta', text: `${formatDate(revision.createdAt)} · ${revision.actor}` })
+      ),
+      h('div', { class: 'revision-card-right' },
+        buildRevisionActionMenu(revision)
+      )
+    );
+    card.append(header);
+    if (!revision.before) {
+      card.append(h('p', { class: 'a-row-meta', style: 'margin:0;', text: 'Original creation snapshot — inspect details from the Edit menu.' }));
+    }
+    if (state.expandedRevisionId === revision.id) {
+      card.append(renderRevisionDiff(revision));
+    }
     return card;
   }
 
@@ -4332,8 +4717,10 @@
       ),
       h('section', { class: 'a-card' },
         h('div', { class: 'a-card-head' }, h('div', {}, h('h2', { text: 'Restore backup' }), h('p', { text: 'Restore overwrites current projects, services, reviews, comments and site settings. Admin accounts and sessions are preserved.' }))),
-        field('Backup JSON file', fileInput),
-        h('div', { class: 'a-actions' }, restoreButton)
+        h('div', { class: 'a-form' },
+          field('Backup JSON file', fileInput),
+          h('div', { class: 'a-actions' }, restoreButton)
+        )
       )
     );
   }
